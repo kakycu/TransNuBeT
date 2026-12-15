@@ -72,3 +72,7 @@ jobs:
             **/.github/**
             **/node_modules/**
             **/*.psd
+            # La APK y su codigo no se suben al hosting web: pesan ~40 MB y
+            # hacian que InfinityFree cortara la conexion FTP (ECONNRESET).
+            # El APK se publica en GitHub Releases y se descarga desde ahi.
+            **/android-apk/**

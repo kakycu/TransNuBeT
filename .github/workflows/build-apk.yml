@@ -5,9 +5,6 @@ on:
   push:
     branches:
       - main
-    paths:
-      - 'android-apk/**'
-      - '.github/workflows/build-apk.yml'
 
 permissions:
   contents: write
@@ -27,6 +24,72 @@ jobs:
         with:
           fetch-depth: 0
 
+      # Cada push a main sube la revisión (versionCode) y la versión
+      # (versionName) para que la app instalada detecte la actualización
+      # y se publique un release nuevo. El commit final lleva [skip ci].
+      - name: Incrementar versión de la APK
+        id: bump
+        env:
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+        run: |
+          set -euo pipefail
+          FILE="android-apk/app/build.gradle.kts"
+          VC=$(grep -oP 'versionCode\s*=\s*\K\d+' "$FILE" | head -1)
+          VN=$(grep -oP 'versionName\s*=\s*"\K[^"]+' "$FILE" | head -1)
+          NEW_VC=$((VC + 1))
+          IFS=. read -r MAJOR MINOR PATCH <<< "$VN"
+          NEW_VN="${MAJOR}.${MINOR}.$((PATCH + 1))"
+          sed -i -E "s/(versionCode[[:space:]]*=[[:space:]]*)[0-9]+/\1${NEW_VC}/" "$FILE"
+          sed -i -E "s/(versionName[[:space:]]*=[[:space:]]*\")[^\"]+\"/\1${NEW_VN}\"/" "$FILE"
+          echo "Versión: ${VN} (Rev. ${VC}) -> ${NEW_VN} (Rev. ${NEW_VC})"
+
+          export NEW_VC NEW_VN
+          python3 - <<'PY'
+          import datetime
+          import json
+          import os
+
+          vc = int(os.environ["NEW_VC"])
+          vn = os.environ["NEW_VN"]
+          date = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+          path = "android-apk/dist/version.json"
+          with open(path, encoding="utf-8") as f:
+              data = json.load(f)
+
+          msg = (os.environ.get("COMMIT_MSG") or "").strip().splitlines()
+          title = msg[0].strip() if msg else "Actualización automática"
+          if len(title) > 90:
+              title = title[:87] + "..."
+          summary = f"Actualización automática publicada desde el commit: {title}"
+
+          entry = {
+              "versionCode": vc,
+              "versionName": vn,
+              "date": date,
+              "title": title or "Actualización automática",
+              "summary": summary,
+              "changelog": summary,
+              "novedades": [summary],
+              "correcciones": [],
+          }
+          changes = [c for c in data.get("changes", []) if int(c.get("versionCode", -1)) != vc]
+          changes.insert(0, entry)
+
+          data["versionCode"] = vc
+          data["versionName"] = vn
+          data["releasedAt"] = date
+          data["changelog"] = summary
+          data["required"] = False
+          data["changes"] = changes
+
+          with open(path, "w", encoding="utf-8") as f:
+              json.dump(data, f, ensure_ascii=False, indent=2)
+              f.write("\n")
+          PY
+
+          echo "new_vc=${NEW_VC}" >> "$GITHUB_OUTPUT"
+          echo "new_vn=${NEW_VN}" >> "$GITHUB_OUTPUT"
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -36,16 +99,14 @@ jobs:
       - name: Install Android SDK components
         run: |
           yes | ${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager --licenses || true
-          ${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          ${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;36.0.0"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.7'
 
       - name: Build debug APK
         working-directory: android-apk
-        run: gradle assembleDebug
+        run: ./gradlew assembleDebug
 
       - name: Prepare APK artifact
         run: |
@@ -135,7 +196,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f android-apk/dist/EcosisUnicorn.apk android-apk/dist/rates.json android-apk/dist/rate-usd.json android-apk/dist/version.json
+          git add -f android-apk/dist/EcosisUnicorn.apk android-apk/dist/rates.json android-apk/dist/rate-usd.json android-apk/dist/version.json android-apk/app/build.gradle.kts
           if git diff --cached --quiet; then
             echo "No APK changes to commit"
             exit 0
