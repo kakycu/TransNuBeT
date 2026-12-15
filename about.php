@@ -4,7 +4,8 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <link rel="stylesheet" href="/responsive-global.css">
     <title>Sobre nosotros | UnicornioSoftware</title>
     <meta name="description"
         content="Conoce a UnicornioSoftware: equipo, experiencia, metodología y las soluciones que construimos para negocios y organizaciones en Cuba.">

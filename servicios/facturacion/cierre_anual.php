@@ -34,7 +34,7 @@ try {
         <html lang="es">
         <head>
             <meta charset="UTF-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
             <title>Acceso Denegado</title>
             <script src="js/sweetalert211.js"></script>
             <link rel="stylesheet" href="css/font-awesome6.4.0/css/all.min.css">
@@ -240,12 +240,13 @@ $meses_nombres = [
 <html lang="es" data-theme="<?php echo $tema_windows; ?>" data-accent="<?php echo $color_accent; ?>">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Cierre Anual - SISFACT PDL VISIONES</title>
     <link rel="icon" type="image/x-icon" href="assets/LogoV.png">
     
     <!-- Bootstrap 5 -->
     <link href="css/bootstrap5.3.0/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="css/responsive.css">
     <!-- Font Awesome -->
     <link rel="stylesheet" href="css/font-awesome6.4.0/css/all.min.css">
     <!-- SweetAlert2 -->
@@ -485,6 +486,46 @@ $meses_nombres = [
 .swal2-confirm:hover, .swal2-cancel:hover {
     transition: all 0.2s ease;
     box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+}
+
+/* --- Responsive móvil --- */
+@media (max-width: 768px) {
+    body { padding: 12px; }
+    .container { padding-left: 0 !important; padding-right: 0 !important; }
+    .win-card { margin-bottom: 16px; }
+    .win-card-header {
+        flex-direction: column;
+        align-items: flex-start !important;
+        gap: 8px;
+        padding: 0.9rem 1rem;
+    }
+    .win-card-header h5 { font-size: 1rem; }
+    .win-card-body { padding: 1rem !important; }
+    .container > .d-flex.justify-content-between > div.d-flex.gap-2 {
+        width: 100%;
+        flex-wrap: wrap;
+        gap: 8px !important;
+    }
+    .container > .d-flex.justify-content-between > div.d-flex.gap-2 > a.btn {
+        flex: 1 1 calc(50% - 4px);
+        width: auto;
+        margin: 0;
+        justify-content: center;
+        font-size: 0.82rem;
+        padding: 0.5rem 0.4rem;
+    }
+    .table-responsive {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+    .table-responsive > table,
+    .table-custom { min-width: 720px; }
+    .table-custom thead th { padding: 0.7rem 0.75rem; font-size: 0.72rem; }
+    .table-custom td { padding: 0.7rem 0.75rem; font-size: 0.82rem; }
+    .stat-widget { padding: 1rem; }
+    .stat-value { font-size: 1.8rem; }
+    .btn-lg { font-size: 1rem !important; padding: 0.6rem 1rem !important; }
+    .win-card-body.d-flex { flex-wrap: wrap; gap: 10px; }
 }
     </style>
 </head>

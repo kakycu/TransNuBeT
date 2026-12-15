@@ -4,7 +4,8 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <link rel="stylesheet" href="/responsive-global.css">
     <title>Software a medida en Cuba | UnicornioSoftware</title>
     <meta name="description"
         content="Desarrollo de software a medida en Cuba: ERP, CRM, producción y logística, aplicaciones web, apps móviles y asesoría. La primera reunión es sin costo.">

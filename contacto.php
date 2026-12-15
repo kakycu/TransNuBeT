@@ -69,7 +69,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $asuntoMail = '[Sitio Principal] ' . $serviciosPermitidos[$servicio] . ' — ' . $nombre;
 
-            $html = '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>'
+            $html = '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"></head>'
                 . '<body style="margin:0;padding:0;background:#0a0f1a;font-family:Arial,Helvetica,sans-serif;">'
                 . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0a0f1a;padding:28px 12px;">'
                 . '<tr><td align="center">'
@@ -162,7 +162,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <html lang="es" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <link rel="stylesheet" href="/responsive-global.css">
     <title>Contacto — UnicornioSoftware</title>
     <meta name="description" content="Contacta con UnicornioSoftware. Cuéntanos tu operación y te ayudaremos a encontrar la solución adecuada: SiGesNom, Ecosistema Financiero o desarrollo a medida.">
     <meta name="robots" content="index, follow">

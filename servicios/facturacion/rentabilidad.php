@@ -1122,10 +1122,11 @@ $logo_base64 = file_exists($logo_path) ? 'data:image/png;base64,' . base64_encod
 <html lang="es" data-theme="<?= $tema_windows; ?>" data-accent="<?= $color_accent; ?>">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Analisis Rentabilidad y Costos - SISFACT PDL VISIONES</title>
     <link rel="icon" type="image/x-icon" href="assets/LogoV.png">
     <link href="css/bootstrap5.3.0/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="css/responsive.css">
     <link rel="stylesheet" href="css/font-awesome6.4.0/css/all.min.css">
     <link rel="stylesheet" href="css/Animate4.1.1/animate.min.css">
     <link rel="stylesheet" href="css/sweetalert2.min.css">
@@ -1247,6 +1248,91 @@ $logo_base64 = file_exists($logo_path) ? 'data:image/png;base64,' . base64_encod
     page-break-before: always;
 }
 
+/* --- Responsive móvil y tableta --- */
+@media (max-width: 991.98px) {
+    .win-navbar {
+        height: auto !important;
+        min-height: 48px;
+        flex-wrap: wrap;
+        padding: 6px 8px !important;
+        gap: 6px 8px;
+    }
+    .nav-ficha-wrap {
+        display: block !important;
+        flex: 0 0 100% !important;
+        width: 100%;
+        order: 10;
+    }
+    .nav-ficha-wrap .input-group { width: 100% !important; }
+    .win-main-content { margin-top: 94px !important; }
+    .win-sidebar {
+        top: 94px !important;
+        height: calc(100vh - 94px) !important;
+    }
+    .win-navbar .dropdown-menu.show {
+        inset: 98px 8px auto 8px !important;
+        top: 98px !important;
+    }
+}
+
+@media (max-width: 768px) {
+    .win-main-content { padding: 12px 12px 90px !important; }
+    .win-main-content > .d-flex.justify-content-between {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 10px;
+    }
+    .win-main-content > .d-flex.justify-content-between > div.d-flex.gap-2 {
+        width: 100%;
+        flex-wrap: wrap;
+        gap: 8px !important;
+    }
+    .win-main-content > .d-flex.justify-content-between > div.d-flex.gap-2 > .input-group:empty {
+        display: none !important;
+    }
+    .win-main-content > .d-flex.justify-content-between > div.d-flex.gap-2 .dropdown,
+    .win-main-content > .d-flex.justify-content-between > div.d-flex.gap-2 .dropdown-toggle {
+        width: 100%;
+    }
+    .win-main-content > .d-flex.justify-content-between > div.d-flex.gap-2 .dropdown-toggle {
+        justify-content: center;
+    }
+    .win-main-content > .d-flex.justify-content-between > div.d-flex.gap-2 .dropdown-menu {
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+    }
+    .win-main-content h2 { font-size: 1.35rem; }
+    .resumen-card { padding: 14px; margin-bottom: 12px; }
+    .stat-value { font-size: 1.35rem; word-break: break-word; }
+    .filtro-fecha { padding: 12px; }
+    .btn-group-filtro { flex-wrap: wrap; }
+    .btn-filtro { flex: 1 1 100%; }
+    .win-main-content .card-header {
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 0.65rem 0.85rem;
+    }
+    .win-main-content .card-body { padding: 0.85rem; }
+    .win-main-content .card-body > table,
+    .win-main-content .card-body > div > table {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        white-space: nowrap;
+    }
+    .win-main-content .table-responsive > table { min-width: 720px; }
+    .win-main-content .table-responsive th { white-space: nowrap; }
+    .nav-tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+    .nav-tabs .nav-link { white-space: nowrap; }
+}
+
     </style>
 </head>
 <body>
@@ -1295,7 +1381,7 @@ $logo_base64 = file_exists($logo_path) ? 'data:image/png;base64,' . base64_encod
             <input type="text" placeholder="Buscar en el sistema...">
         </div>--->
         
-        <div style="flex: 1;">
+        <div class="nav-ficha-wrap" style="flex: 1;">
 		                <div class="input-group input-group-sm" style="width:540px;">
                     <select class="form-select bg-dark text-white border-secondary" id="selectFicha">
                         <option value="">Ficha de Costo para...</option>

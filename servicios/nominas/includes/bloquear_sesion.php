@@ -178,7 +178,8 @@ $LOCK_SEGUNDOS = $auto_close_activo ? $tiempo_bloqueo_min * 60 : 0;
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <link rel="stylesheet" href="/responsive-global.css">
     <title>Sesión Bloqueada - <?php echo htmlspecialchars($bloqueo_company); ?></title>
     <link rel="icon" type="image/x-icon" href="../../images/favicons/nominas.ico">
 

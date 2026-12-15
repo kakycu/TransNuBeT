@@ -14,7 +14,7 @@ $sidebar_mini = $_SESSION['sidebar_mini'] ?? false;
 <html lang="es" data-theme="<?php echo $tema_windows; ?>" data-accent="<?php echo $color_accent; ?>">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <!--<title>SISFACT PDL Visiones - Sistema de Facturación</title>-->
     
     <!-- Bootstrap CSS -->
@@ -24,8 +24,43 @@ $sidebar_mini = $_SESSION['sidebar_mini'] ?? false;
     
     <!-- Windows 11 CSS Principal -->
     <link rel="stylesheet" href="css/windows11.css">
+
+    <!-- Ajustes responsive (móvil / tablet / escritorio) -->
+    <link rel="stylesheet" href="css/responsive.css">
 </head>
 <body>
+
+<script>
+// Menú lateral móvil: overlay para cerrar al tocar fuera y al navegar
+document.addEventListener('DOMContentLoaded', function () {
+    var sidebar = document.getElementById('sidebar');
+    if (!sidebar) return;
+
+    var overlay = document.createElement('div');
+    overlay.className = 'sidebar-mobile-overlay';
+    document.body.appendChild(overlay);
+
+    function syncOverlay() {
+        var isOpen = sidebar.classList.contains('open') && window.innerWidth < 992;
+        overlay.classList.toggle('show', isOpen);
+    }
+
+    overlay.addEventListener('click', function () {
+        sidebar.classList.remove('open');
+        syncOverlay();
+    });
+
+    sidebar.addEventListener('click', function (e) {
+        if (e.target.closest('a') && window.innerWidth < 992) {
+            sidebar.classList.remove('open');
+            syncOverlay();
+        }
+    });
+
+    new MutationObserver(syncOverlay).observe(sidebar, { attributes: true, attributeFilter: ['class'] });
+    window.addEventListener('resize', syncOverlay);
+});
+</script>
 
 <?php 
 if (isset($_SESSION['maintenance_bypass_notice']) && $_SESSION['maintenance_bypass_notice'] === true) {

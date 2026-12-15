@@ -31,7 +31,8 @@ header('Expires: 0');
 <html lang="es" data-theme="blue">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <link rel="stylesheet" href="/responsive-global.css">
     <title>Consulta de Salario - <?php echo htmlspecialchars(COMPANY_NAME, ENT_QUOTES, 'UTF-8'); ?></title>
 	
 <link rel="icon" href="data:image/svg+xml,

@@ -55,6 +55,7 @@ $icono       = $motivo === 'subsistema_inactivo' ? 'fa-toggle-off' : 'fa-helmet-
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="stylesheet" href="/responsive-global.css">
 <title><?php echo htmlspecialchars($titulo); ?> - <?php echo htmlspecialchars($COMPANY_NAME ?? 'Sistema'); ?></title>
 <link rel="icon" type="image/x-icon" href="../images/favicons/nominas.ico">
 <link rel="stylesheet" href="css/font-awesome6.4.0/css/all.min.css">

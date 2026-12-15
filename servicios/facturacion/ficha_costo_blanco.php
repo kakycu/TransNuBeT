@@ -28,10 +28,11 @@ $tipo = isset($_GET['t']) ? $_GET['t'] : 'ficha';
 <html lang="es" data-theme="black">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>MODELO DE FICHA DE COSTO - SISFACT PDL VISIONES</title>
     <link rel="icon" type="image/x-icon" href="assets/LogoV.png">
     <link href="css/bootstrap5.3.0/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="css/responsive.css">
     <link rel="stylesheet" href="css/font-awesome6.4.0/css/all.min.css">
     <style>
         :root {

@@ -10,7 +10,8 @@ if (!file_exists(__DIR__ . '/nominas/config.php')) {
     <html lang="es">
     <head>
         <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+        <link rel="stylesheet" href="/responsive-global.css">
         <title>Sistema sin configurar</title>
         <link rel="stylesheet" href="NOMINAS/css/font-awesome6.4.0/css/all.min.css">
         <script src="NOMINAS/js/sweetalert2.all.min.js"></script>
@@ -243,7 +244,8 @@ $lic_raiz_huella = licencia_fingerprint_equipo();
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <link rel="stylesheet" href="/responsive-global.css">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">

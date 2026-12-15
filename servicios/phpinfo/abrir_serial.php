@@ -45,7 +45,8 @@ function serial_responder(bool $esJson, int $codigo, bool $ok, string $mensaje, 
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="stylesheet" href="/responsive-global.css">
 <title>Serial Generador · <?= htmlspecialchars($etiqueta !== '' ? $etiqueta : 'Lanzador', ENT_QUOTES, 'UTF-8') ?></title>
 <link href="../css/font-awesome6.4.0/css/all.min.css" rel="stylesheet">
 <style>

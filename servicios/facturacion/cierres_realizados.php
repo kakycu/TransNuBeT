@@ -39,7 +39,7 @@ try {
         <html lang="es">
         <head>
             <meta charset="UTF-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
             <title>SISFACT PDL VISIONES - Acceso Denegado</title>
             <link rel="icon" type="image/x-icon" href="assets/LogoV.png">
             <link rel="stylesheet" href="css/font-awesome6.4.0/css/all.min.css">
@@ -330,12 +330,13 @@ if ($tipo_filtro_int) {
 <html lang="es" data-theme="<?php echo $tema_windows; ?>" data-accent="<?php echo $color_accent; ?>">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Historial de Cierres - SISFACT PDL VISIONES</title>
     <link rel="icon" type="image/x-icon" href="assets/LogoV.png">
 
     <!-- Bootstrap 5 -->
     <link href="css/bootstrap5.3.0/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="css/responsive.css">
     <!-- Font Awesome -->
     <link rel="stylesheet" href="css/font-awesome6.4.0/css/all.min.css">
 <!-- Chatbot -->
@@ -733,6 +734,100 @@ if ($tipo_filtro_int) {
     font-size: 0.75rem;
     font-weight: 500;
 }
+        /* --- Responsive móvil --- */
+        @media (max-width: 768px) {
+            body { padding: 12px; }
+            .container { padding-left: 0 !important; padding-right: 0 !important; }
+            .win-card { margin-bottom: 16px; }
+            .win-card-header {
+                flex-direction: column;
+                align-items: flex-start !important;
+                gap: 8px;
+                padding: 0.9rem 1rem;
+            }
+            .win-card-header .d-flex { width: 100%; }
+            .win-card-header h5 { font-size: 1rem; }
+            .win-card-header .badge { font-size: 0.72rem; }
+            .win-card-body.p-4 { padding: 1rem !important; }
+            /* Botones de la cabecera: 2 columnas */
+            .container > .d-flex.justify-content-between > div:last-child {
+                width: 100%;
+                flex-wrap: wrap;
+                gap: 8px !important;
+            }
+            .container > .d-flex.justify-content-between > div:last-child > a.btn {
+                flex: 1 1 calc(50% - 4px);
+                width: auto;
+                margin: 0 !important;
+                justify-content: center;
+                font-size: 0.82rem;
+                padding: 0.5rem 0.4rem;
+            }
+            /* Botones de tipo: 3 columnas */
+            .win-card-body .d-flex.flex-wrap.gap-2 > .btn {
+                flex: 1 1 0;
+                width: auto;
+                min-width: 0;
+                margin: 0;
+                justify-content: center;
+                padding: 0.45rem 0.3rem;
+                font-size: 0.78rem;
+                white-space: nowrap;
+            }
+            .win-card-body .d-flex.flex-wrap.gap-2 > .text-muted {
+                flex: 0 0 100%;
+                margin-bottom: 0.25rem;
+            }
+            /* Combos a ancho completo */
+            .win-card-body .d-flex.align-items-center {
+                flex-wrap: wrap;
+                align-items: stretch !important;
+            }
+            .win-card-body .d-flex.align-items-center > span.text-muted {
+                min-width: 100% !important;
+                margin-bottom: 4px;
+            }
+            .win-card-body .combo-container {
+                width: 100%;
+                flex: 0 0 100%;
+            }
+            .win-card-body .combo-select,
+            .win-card-body .combo-select-anio {
+                width: 100% !important;
+                min-width: 0 !important;
+                margin-bottom: 0;
+                font-size: 0.85rem;
+            }
+            /* Tabla con scroll horizontal */
+            .table-responsive {
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+            .table-custom { min-width: 820px; }
+            .table-custom thead th {
+                padding: 0.7rem 0.75rem;
+                font-size: 0.72rem;
+            }
+            .table-custom td {
+                padding: 0.7rem 0.75rem;
+                font-size: 0.82rem;
+                white-space: nowrap;
+            }
+            .estadisticas-anio { padding: 12px; }
+            .estadisticas-anio .d-flex.justify-content-between {
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+            .estadisticas-anio .estadistica-item {
+                flex-wrap: wrap;
+                gap: 4px;
+            }
+            .alert-filtro {
+                flex-wrap: wrap;
+                gap: 6px;
+                font-size: 0.85rem;
+            }
+        }
     </style>
 </head>
 <body>

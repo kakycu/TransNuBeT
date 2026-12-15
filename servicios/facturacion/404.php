@@ -11,7 +11,8 @@ $BASE_URL = '/' . $CarpetaSistema . '/';
 <html lang="es" class="dark-theme">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <link rel="stylesheet" href="css/responsive.css">
 	<link rel="icon" type="image/x-icon" href="<?php echo $BASE_URL; ?>assets/LogoV.png">
     <title><?php echo $page_title; ?></title>
     <style>

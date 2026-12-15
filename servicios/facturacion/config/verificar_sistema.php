@@ -92,7 +92,8 @@ function mostrarErrorTablasFaltantes($tablasFaltantes) {
     <html lang="es">
     <head>
         <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+        <link rel="stylesheet" href="../css/responsive.css">
         <link rel="icon" type="image/x-icon" href="assets/LogoV.png">
         <title>Error - SISFACT PDL Visiones</title>
         <script src="js/sweetalert211.js"></script>

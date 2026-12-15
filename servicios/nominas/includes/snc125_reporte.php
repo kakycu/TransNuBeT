@@ -795,7 +795,8 @@ function snc125_vista_previa_html(): string
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="stylesheet" href="/responsive-global.css">
 <title>Vista previa · SC-4-09</title>
 <style>
     * { box-sizing: border-box; }

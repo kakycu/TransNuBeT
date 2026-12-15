@@ -347,6 +347,7 @@ $apacheRequests = 'N/D (requiere mod_status expuesto)';
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <link rel="stylesheet" href="/responsive-global.css">
     <title>Explorador de Portafolio Profesional</title>
     <link rel="stylesheet" href="css/bootstrap.min.css">
     <link href="css/font-awesome6.4.0/css/all.min.css" rel="stylesheet">

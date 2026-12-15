@@ -485,21 +485,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['crear'])) {
     }
 }
 
-// Obtener mes actual en español
+// Obtener mes de operaciones en español
 $meses_completos = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
-$mes_actual_es = $meses_completos[date('n') - 1];
+$mes_cierre_num = obtenerMesCierreOperaciones();
+$anio_cierre_num = obtenerAnioCierreOperaciones();
+$mes_actual_es = $meses_completos[$mes_cierre_num - 1];
 ?>
 
 <!DOCTYPE html>
 <html lang="es" data-theme="<?php echo $tema_windows; ?>" data-accent="<?php echo $color_accent; ?>">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Nuevo Cliente - SISFACT PDL Visiones</title>
     <link rel="icon" type="image/x-icon" href="assets/LogoV.png">
 
     <!-- Bootstrap 5 -->
     <link href="css/bootstrap5.3.0/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="css/responsive.css">
     <!-- Font Awesome -->
     <link rel="stylesheet" href="css/font-awesome6.4.0/css/all.min.css">
     <!-- Animate.css -->
@@ -959,7 +962,7 @@ $mes_actual_es = $meses_completos[date('n') - 1];
             <li class="win-nav-item">
                 <a href="dashboard.php" class="win-nav-link">
                     <i class="win-nav-icon fas fa-tachometer-alt"></i> Dashboard
-                    <span class="win-nav-badge" title="Fecha de Cierre Actual: <?php echo date('t') . ' de ' . $mes_actual_es; ?>" style="width: auto; border-radius: 4px; padding: 2px 8px; font-weight: normal; font-size: 10px; cursor: help;">F/Cierre: <?php echo date('t'); ?> / <?php echo substr($mes_actual_es, 0, 3); ?></span>
+                    <span class="win-nav-badge" title="Fecha de Cierre Actual: <?php echo fechaInicioFormateada(13); ?>" style="width: auto; border-radius: 4px; padding: 2px 8px; font-weight: normal; font-size: 10px; cursor: help;">F/Cierre: <?php echo fechaInicioFormateada(9); ?></span>
                 </a>
                 <li class="mt-3 mb-2 px-3"><small class="text-muted fw-bold text-uppercase" style="font-size: 10px;">Sistema PDL VISIONES</small></li>
             </li>
@@ -997,7 +1000,7 @@ $mes_actual_es = $meses_completos[date('n') - 1];
         <?php $finanzas = Database::getProgresoFinanciero(); ?>
         <div class="mt-4 px-3">
             <div class="d-flex justify-content-between align-items-end mb-1">
-                <div><small class="text-muted d-block fw-bold">Plan <?php echo substr($mes_actual_es, 0, 3) . ' / ' . date('Y')?> (CUP)</small><small style="font-size: 10px; color: <?php echo $finanzas['color']; ?>;"><?php echo $finanzas['mensaje']; ?></small></div>
+                <div><small class="text-muted d-block fw-bold">Plan <?php echo fechaInicioFormateada(9); ?> (CUP)</small><small style="font-size: 10px; color: <?php echo $finanzas['color']; ?>;"><?php echo $finanzas['mensaje']; ?></small></div>
                 <h5 class="mb-0 fw-bold" style="color: var(--win-text-primary);"><?php echo number_format($finanzas['porcentaje'], 1); ?>%</h5>
             </div>
             <div class="progress" style="height: 6px; background-color: var(--win-bg-tertiary); box-shadow: inset 0 1px 2px rgba(0,0,0,0.1);">
@@ -1017,8 +1020,8 @@ $mes_actual_es = $meses_completos[date('n') - 1];
                 <h1 class="h2 mb-0" style="color: var(--win-text-primary);"><i class="fas fa-user-plus me-2" style="color: var(--win-accent);"></i>Nuevo Cliente</h1>
 				<p class="text-muted mb-0">
 					Complete los datos para registrar un nuevo cliente 
-					<span class="badge bg-secondary me-1">Fecha Operaciones:</span>-
-					<span class="badge bg-success"><?php echo $mes_actual_es . '/' . date('Y'); ?></span>
+					<span class="badge bg-secondary me-1">Fecha Operaciones:</span>
+					<span class="badge bg-success"><?php echo ultimoDiaMesFechaInicio(); ?></span>
 				</p>
             </div>
             <div class="btn-toolbar mb-2 mb-md-0">

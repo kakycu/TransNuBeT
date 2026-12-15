@@ -857,12 +857,13 @@ function linkOrdenamiento($columna, $texto, $sort_actual, $order_actual) {
 <html lang="es" data-theme="<?php echo $tema_windows; ?>" data-accent="<?php echo $color_accent; ?>">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Facturas - SISFACT PDL Visiones</title>
     <link rel="icon" type="image/x-icon" href="assets/LogoV.png">
     
     <!-- Bootstrap 5 -->
     <link href="css/bootstrap5.3.0/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="css/responsive.css">
     
     <!-- Font Awesome -->
     <link rel="stylesheet" href="css/font-awesome6.4.0/css/all.min.css">
@@ -1347,6 +1348,28 @@ function linkOrdenamiento($columna, $texto, $sort_actual, $order_actual) {
             margin-bottom: 20px;
         }
 
+        /* Barra de acciones del encabezado */
+        .win-main-content > .d-flex.justify-content-between > .btn-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .win-main-content > .d-flex.justify-content-between > .btn-toolbar > form {
+            margin-right: 0 !important;
+        }
+
+        .win-main-content > .d-flex.justify-content-between > .btn-toolbar > form input[name="no_factura"] {
+            width: 170px !important;
+        }
+
+        @media (max-width: 1199.98px) {
+            .win-main-content > .d-flex.justify-content-between > .btn-toolbar > form input[name="no_factura"] {
+                width: 150px !important;
+            }
+        }
+
         .filtros-card {
             flex: 2;
         }
@@ -1646,6 +1669,84 @@ function linkOrdenamiento($columna, $texto, $sort_actual, $order_actual) {
                 width: 44px;
                 height: 44px;
                 font-size: 16px;
+            }
+
+            /* Ajustes de la página de facturas en móvil */
+            .win-main-content {
+                padding: 12px !important;
+                padding-bottom: 40px !important;
+            }
+
+            .win-main-content > .d-flex {
+                gap: 10px;
+            }
+
+            .win-main-content .btn-toolbar {
+                flex-direction: column;
+                align-items: stretch !important;
+                width: 100%;
+                gap: 8px;
+            }
+
+            .win-main-content .btn-toolbar > form {
+                width: 100%;
+                margin-right: 0 !important;
+            }
+
+            .win-main-content .btn-toolbar > form input.form-control,
+            .win-main-content > .d-flex.justify-content-between > .btn-toolbar > form input[name="no_factura"] {
+                width: 100% !important;
+                flex: 1 1 auto;
+                min-width: 0;
+            }
+
+            .win-main-content .btn-toolbar .input-group {
+                flex-wrap: nowrap !important;
+            }
+
+            .win-main-content .btn-toolbar > .position-relative,
+            .win-main-content .btn-toolbar > .position-relative > .btn-group {
+                width: 100%;
+            }
+
+            .win-main-content .btn-toolbar > .position-relative > .btn,
+            .win-main-content .btn-toolbar > .position-relative .dropdown-toggle,
+            .win-main-content .btn-toolbar > .position-relative > .btn-group > .btn {
+                width: 100%;
+                justify-content: center !important;
+            }
+
+            .filtros-resumen-container {
+                gap: 0 !important;
+            }
+
+            .filtros-card,
+            .resumen-card {
+                flex: none !important;
+                width: 100% !important;
+                min-width: 0 !important;
+            }
+
+            .filtros-card > .card,
+            .resumen-card > .card {
+                height: auto !important;
+                margin-bottom: 14px;
+            }
+
+            .filtros-resumen-container .card-header {
+                padding: 0.75rem 0.9rem !important;
+            }
+
+            .win-main-content .table-responsive > .table {
+                min-width: 760px;
+            }
+
+            .win-main-content .table-responsive > .table th {
+                white-space: nowrap;
+            }
+
+            .win-main-content .card-body.p-0 > .table-responsive {
+                border-radius: 0 0 var(--win-radius) var(--win-radius);
             }
         }
 

@@ -204,7 +204,8 @@ $usuarioActual = $_SESSION['user_nombre'] ?? $_SESSION['usuario_nombre'] ?? 'Usu
 <head>
     <?php include '../includes/theme_config.php'; ?>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <link rel="stylesheet" href="/responsive-global.css">
     <title><?php echo htmlspecialchars($pageTitle); ?> · TransNuBeT</title>
     <link rel="icon" type="image/x-icon" href="../../images/favicons/nominas.ico">
 

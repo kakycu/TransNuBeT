@@ -28,7 +28,7 @@ if (!$cierre_id) {
     <html lang="es">
     <head>
         <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
         <title>SISFACT PDL VISIONES - Error</title>
         <link rel="icon" type="image/x-icon" href="assets/LogoV.png">
         <link rel="stylesheet" href="css/font-awesome6.4.0/css/all.min.css">
@@ -185,7 +185,7 @@ if (!$cierre) {
     <html lang="es">
     <head>
         <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
         <title>SISFACT PDL VISIONES - Cierre no encontrado</title>
         <link rel="icon" type="image/x-icon" href="assets/LogoV.png">
         <link rel="stylesheet" href="css/font-awesome6.4.0/css/all.min.css">
@@ -706,12 +706,13 @@ if (!$hay_diferencias) {
 <html lang="es" data-theme="<?php echo $tema_windows; ?>" data-accent="<?php echo $color_accent; ?>">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Reporte de Cierre #<?php echo $cierre_id; ?> - SISFACT</title>
     <link rel="icon" type="image/x-icon" href="assets/LogoV.png">
     
     <!-- Bootstrap 5 -->
     <link href="css/bootstrap5.3.0/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="css/responsive.css">
     <!-- Font Awesome -->
     <link rel="stylesheet" href="css/font-awesome6.4.0/css/all.min.css">
     <!-- SweetAlert2 -->
@@ -1203,42 +1204,79 @@ if (!$hay_diferencias) {
         
         /* --- Responsive --- */
         @media (max-width: 768px) {
+            body { padding: 12px; }
+            .reporte-container { width: 100%; }
+            .win-card { margin-bottom: 16px; }
             .win-card-header {
                 flex-direction: column;
                 align-items: flex-start;
-                gap: 1rem;
+                gap: 0.75rem;
+                padding: 1rem;
             }
-            
+            .win-card-header > div:last-child { text-align: left !important; }
+            .win-card-header h1 { font-size: 1.25rem; }
+            .win-card-body { padding: 1rem !important; }
+            .reporte-header h2 { font-size: 1.25rem; }
+            /* Navegación entre cierres */
+            .navegacion-cierres {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 8px;
+                padding: 0.75rem;
+            }
+            .navegacion-cierres > .btn-reporte {
+                width: 100%;
+                justify-content: center;
+            }
+            .navegacion-cierres > .d-flex {
+                width: 100%;
+                flex-wrap: wrap;
+                gap: 8px !important;
+            }
+            .navegacion-btn {
+                flex: 1 1 calc(50% - 4px);
+                justify-content: center;
+                font-size: 0.84rem;
+                padding: 0.5rem 0.4rem;
+            }
             .estadisticas-grid {
                 grid-template-columns: 1fr;
             }
-            
             .table-responsive {
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
                 font-size: 0.85rem;
             }
-            
+            .table-responsive > table {
+                min-width: 640px;
+            }
             .action-buttons {
                 flex-direction: column;
                 width: 100%;
+                gap: 8px;
             }
-            
+            .action-buttons > * {
+                width: 100%;
+            }
             .btn-imprimir, .export-combo-btn {
                 width: 100%;
                 justify-content: center;
             }
-            
             .export-combo-container {
                 width: 100%;
             }
-            
             .export-combo-menu {
                 width: 100%;
                 right: auto;
                 left: 0;
             }
-            
             .alerta-diferencias .tabla-diferencias {
                 font-size: 0.8rem;
+            }
+            .reporte-footer {
+                flex-wrap: wrap;
+                gap: 6px;
+                text-align: center;
             }
         }
         

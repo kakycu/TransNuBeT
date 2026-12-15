@@ -6,7 +6,8 @@ $base = '/servicios';
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="stylesheet" href="/responsive-global.css">
 <title>Iniciar sesión | Costos | UnicornioSoftware Cuba</title>
 <meta name="description" content="Acceso al subsistema Costos de UnicornioSoftware. Módulo en desarrollo.">
 <meta name="robots" content="noindex, nofollow">

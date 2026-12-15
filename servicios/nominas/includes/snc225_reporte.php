@@ -1928,7 +1928,7 @@ function snc225_ver_reporte(PDO $pdo, int $id, string $corte, string $modo, arra
 
     header('Content-Type: text/html; charset=utf-8');
     echo '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">'
-        . '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        . '<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">'
         . '<title>' . $h($titulo) . '</title>'
         . '<style>' . $css . '</style></head><body' . ($esPdf ? ' class="snc-pdf"' : '') . '>'
         . '<div id="tb-snc">'

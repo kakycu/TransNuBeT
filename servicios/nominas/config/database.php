@@ -18,7 +18,8 @@ if (!file_exists(__DIR__ . '/../config.php')) {
     <html lang="es">
     <head>
         <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+        <link rel="stylesheet" href="/responsive-global.css">
         <title>Sistema sin configurar</title>
         <link rel="stylesheet" href="<?php echo $dbv_dir; ?>/css/font-awesome6.4.0/css/all.min.css">
         <script src="<?php echo $dbv_dir; ?>/js/sweetalert2.all.min.js"></script>
@@ -86,7 +87,8 @@ if (php_sapi_name() !== 'cli') {
         <html lang="es">
         <head>
             <meta charset="UTF-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+            <link rel="stylesheet" href="/responsive-global.css">
             <title>Aplicación en mantenimiento</title>
             <link rel="stylesheet" href="<?php echo BASE_URL; ?>/css/font-awesome6.4.0/css/all.min.css">
             <script src="<?php echo BASE_URL; ?>/js/sweetalert2.all.min.js"></script>
@@ -191,7 +193,8 @@ function mostrarErrorMySQL($error_message) {
     <html lang="es">
     <head>
         <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+        <link rel="stylesheet" href="/responsive-global.css">
         <title>Error de conexión - MySQL no disponible</title>
         <link rel="stylesheet" href="<?php echo BASE_URL; ?>/css/font-awesome6.4.0/css/all.min.css">
         <script src="<?php echo BASE_URL; ?>/js/sweetalert2.all.min.js"></script>

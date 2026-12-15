@@ -153,7 +153,7 @@ if (isset($_GET['ajax']) && $_GET['ajax'] === 'probar_mail') {
     $htmlCorreo = '
     <!DOCTYPE html>
     <html lang="es">
-    <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover"></head>
+    <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"></head>
     <body style="margin:0;padding:0;background:linear-gradient(145deg,#f6f9fc 0%,#e6f0f5 100%);font-family:Segoe UI, Roboto, Arial, sans-serif;">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:linear-gradient(145deg,#f6f9fc 0%,#e6f0f5 100%);padding:1.875rem 0.75rem;">
             <tr><td align="center">
@@ -1146,7 +1146,8 @@ $modo_mantenimiento_activo = modo_mantenimiento_activo($pdo);
 <head>
     <?php include '../includes/theme_early.php'; ?>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <link rel="stylesheet" href="/responsive-global.css">
     <title><?php echo htmlspecialchars($config_empresa['nombre_empresa']); ?> | Configuración</title>
     <link rel="icon" type="image/x-icon" href="../../images/favicons/nominas.ico">
     

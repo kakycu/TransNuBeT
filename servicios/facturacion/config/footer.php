@@ -166,12 +166,25 @@ $color_accent = $_SESSION['color_accent'] ?? '#0078d4';
             right: 0;
             background-color: var(--win-bg-secondary);
             border-top: 1px solid var(--win-border-color);
-            padding: 0;
+            padding: 4px 12px;
             box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
             transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
             z-index: 100;
             font-size: 0.7rem;
-            height: 54px; /* 2 líneas de 27px cada una */
+            line-height: 1.35;
+            height: auto;
+            min-height: 54px;
+            max-width: 100vw;
+            overflow: hidden;
+        }
+
+        .win-footer small {
+            line-height: 1.35;
+        }
+
+        .win-footer .col-12 > .d-flex {
+            flex-wrap: wrap;
+            gap: 2px 10px;
         }
         
         .win-main-content.sidebar-mini + .win-footer {
@@ -237,13 +250,14 @@ $color_accent = $_SESSION['color_accent'] ?? '#0078d4';
         /* Responsive */
         @media (max-width: 1200px) {
             .win-footer {
-                height: 64px; /* Un poco más alto para móvil */
+                height: auto;
+                min-height: 54px;
             }
             
             .win-footer .col-12 .d-flex {
                 flex-wrap: wrap;
                 justify-content: center !important;
-                gap: 8px;
+                gap: 2px 8px;
             }
             
             .win-footer .me-3 {
@@ -253,23 +267,44 @@ $color_accent = $_SESSION['color_accent'] ?? '#0078d4';
         
         @media (max-width: 768px) {
             .win-footer {
+                position: static !important;
                 left: 0 !important;
-                height: 80px;
+                right: 0 !important;
+                width: 100% !important;
+                max-width: 100vw !important;
+                height: auto !important;
+                min-height: 0 !important;
+                padding: 8px 6px !important;
+                margin-top: 16px;
+                box-shadow: none !important;
+                overflow: visible !important;
+                font-size: 0.68rem;
             }
             
             .win-footer .col-12 {
-                padding: 4px 0 !important;
+                padding: 3px 0 !important;
             }
             
-            .win-footer .d-flex {
-                flex-direction: column;
-                align-items: flex-start !important;
-                gap: 4px;
+            .win-footer .col-12 .d-flex {
+                flex-direction: row !important;
+                flex-wrap: wrap !important;
+                align-items: center !important;
+                justify-content: flex-start !important;
+                gap: 4px 10px !important;
             }
             
             .win-footer .d-flex > div {
-                width: 100%;
+                display: flex !important;
+                flex-wrap: wrap !important;
+                width: 100% !important;
                 justify-content: flex-start !important;
+                align-items: center !important;
+                gap: 2px 6px !important;
+            }
+            
+            .win-footer .d-flex > div > small,
+            .win-footer .d-flex > div > i {
+                flex: 0 0 auto;
             }
         }
     </style>

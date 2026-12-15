@@ -1539,6 +1539,8 @@ $('#btnImprimirFull').on('click', function() {
         <!DOCTYPE html>
         <html>
         <head>
+            <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+            <link rel="stylesheet" href="/responsive-global.css">
             <meta charset="UTF-8">
             <title>Historial de Montos Distribuidos - ${nombreEmpresa}</title>
             <style>
@@ -3602,7 +3604,9 @@ function generarHtmlCompletoConPaginacion(cuerpoHtml, alcance, filtroNombre, nom
 
     return `<!DOCTYPE html>
     <html>
-    <head><meta charset="UTF-8"><title>Nómina de Salarios - ${escapeHtml(nombreEmpresa)}</title>
+    <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+        <link rel="stylesheet" href="/responsive-global.css"><meta charset="UTF-8"><title>Nómina de Salarios - ${escapeHtml(nombreEmpresa)}</title>
     <style>
         * { margin:0; padding:0; box-sizing: border-box; }
         body { font-family: 'Arial', sans-serif; font-size:10pt; margin:15mm 10mm; background: white; color: black; }
@@ -3734,7 +3738,9 @@ function generarHtmlCompleto(cuerpoHtml, duplicadaRows, duplicadaTotales, alcanc
 
     return `<!DOCTYPE html>
     <html>
-    <head><meta charset="UTF-8"><title>Nómina de Salarios - ${escapeHtml(nombreEmpresa)}</title>
+    <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+        <link rel="stylesheet" href="/responsive-global.css"><meta charset="UTF-8"><title>Nómina de Salarios - ${escapeHtml(nombreEmpresa)}</title>
     <style>
         * { margin:0; padding:0; box-sizing: border-box; }
         body { font-family: 'Arial', sans-serif; font-size:10pt; margin:15mm 10mm; background: white; color: black; }
@@ -14921,7 +14927,9 @@ function exportarExcelOficial(trabajadores, alcance, filtroNombre) {
 
         let html = `
         <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
-        <head><meta charset="utf-8">
+        <head>
+            <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+            <link rel="stylesheet" href="/responsive-global.css"><meta charset="utf-8">
         <!--[if gte mso 9]>
         <xml>
         <x:ExcelWorkbook>
@@ -16112,6 +16120,8 @@ let subTotalGrupo = { aCobrar: 0, bono: 0, devengado: 0, impS: 0, retenciones: 0
         let html = `
         <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
         <head>
+            <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+            <link rel="stylesheet" href="/responsive-global.css">
             <meta charset="utf-8">
             <title>Nómina SC-4-06</title>
             <!--[if gte mso 9]>

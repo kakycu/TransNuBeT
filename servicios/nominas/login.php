@@ -7,7 +7,8 @@ if (!file_exists(__DIR__ . '/config.php')) {
     <html lang="es">
     <head>
         <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+        <link rel="stylesheet" href="/responsive-global.css">
         <title>Sistema sin configurar</title>
         <link rel="stylesheet" href="css/font-awesome6.4.0/css/all.min.css">
         <script src="js/sweetalert2.all.min.js"></script>
@@ -723,7 +724,8 @@ if ((isset($_GET['action']) || isset($_GET['ajax'])) && $db_ok) {
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <link rel="stylesheet" href="/responsive-global.css">
     <title>Restablecimiento de contraseña</title>
     <style>
         /* Reset y estilos base */
@@ -1431,7 +1433,8 @@ function obtenerConfiguracionWhatsApp($pdo) {
 <head>
     <?php include 'includes/theme_early.php'; ?>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <link rel="stylesheet" href="/responsive-global.css">
     <title><?php echo htmlspecialchars($SITE_NAME); ?> · Acceso al Sistema</title>
     <link rel="icon" type="image/x-icon" href="../images/favicons/nominas.ico">
     <!-- Font Awesome 6 -->

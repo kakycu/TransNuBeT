@@ -3,7 +3,8 @@
 <html lang="es" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <link rel="stylesheet" href="/responsive-global.css">
     <title>Novedades y versiones | UnicornioSoftware</title>
     <meta name="description" content="Consulta las novedades, mejoras y correcciones de cada versión de la aplicación y el sistema UnicornioSoftware.">
     <link rel="icon" type="image/png" href="/desamedida/assets/images/favicon.png">

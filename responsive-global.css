@@ -1,0 +1,115 @@
+/* ============================================================
+   responsive-global.css
+   Ajustes responsivos generales para todo el sitio:
+   móvil, tableta y escritorio.
+   ============================================================ */
+
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+img, svg, video, canvas {
+    max-width: 100%;
+}
+
+@media (max-width: 991.98px) {
+    /* Evita el zoom automático de iOS al enfocar campos */
+    input, select, textarea,
+    .form-control, .form-select,
+    .select2-search__field {
+        font-size: 16px !important;
+    }
+
+    body {
+        overflow-x: hidden;
+    }
+
+    .select2-container {
+        max-width: 100% !important;
+    }
+}
+
+/* Tablas con desplazamiento horizontal */
+.table-responsive {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+}
+
+.dataTables_wrapper {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* Barra de botones y filtros */
+@media (max-width: 767.98px) {
+    .btn-toolbar {
+        flex-wrap: wrap !important;
+        gap: 8px;
+    }
+
+    .btn-toolbar > * {
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+        max-width: 100%;
+    }
+
+    .btn-group {
+        flex-wrap: wrap;
+        max-width: 100%;
+    }
+
+    .dropdown-menu {
+        max-width: calc(100vw - 16px);
+    }
+
+    .pagination {
+        flex-wrap: wrap;
+        gap: 4px;
+    }
+
+    /* Modales */
+    .modal-dialog {
+        margin: 0.5rem auto !important;
+        max-width: calc(100vw - 1rem) !important;
+    }
+
+    .modal-content {
+        max-height: calc(100dvh - 1rem);
+        overflow-y: auto;
+    }
+
+    .modal-body {
+        overflow-x: auto;
+    }
+
+    .modal-footer, .modal-header {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+}
+
+/* SweetAlert2 */
+@media (max-width: 575.98px) {
+    .swal2-container {
+        padding: 0.5rem !important;
+    }
+
+    .swal2-popup {
+        width: calc(100vw - 1rem) !important;
+        max-width: calc(100vw - 1rem) !important;
+        font-size: 0.9rem !important;
+    }
+
+    .swal2-title {
+        font-size: 1.15rem !important;
+    }
+}
+
+/* Toque cómodo en pantallas táctiles */
+@media (max-width: 991.98px) {
+    button, a, .btn, input, select, textarea {
+        touch-action: manipulation;
+    }
+}

@@ -413,15 +413,16 @@ if ($whatsapp_numero_formateado && strlen($whatsapp_numero_formateado) === 8 && 
 // ========================================================================
 ?>
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" class="registro-page">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Registro - SISFACT PDL Visiones</title>
     <link rel="icon" type="image/x-icon" href="assets/LogoV.png">
     
     <!-- Bootstrap 5 -->
     <link href="css/bootstrap5.3.0/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="css/responsive.css">
     <!-- Font Awesome -->
     <link rel="stylesheet" href="css/font-awesome6.4.0/css/all.min.css">
     <!-- Animate.css -->
@@ -1334,7 +1335,7 @@ small.text-muted {
 }
     </style>
 </head>
-<body>
+<body class="registro-body-page">
     <!-- MODAL MANTENIMIENTO -->
     <div class="win11-modal-overlay maintenance-overlay <?php echo $en_mantenimiento ? 'active' : ''; ?>" 
      id="maintenanceModal" data-no-close-outside="true">

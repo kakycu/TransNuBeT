@@ -318,7 +318,8 @@ $print_data = [
 <head>
     <?php include '../includes/theme_early.php'; ?>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <link rel="stylesheet" href="/responsive-global.css">
     <title><?php echo htmlspecialchars($config_empresa['nombre_empresa']); ?> | Consolidado de Pagos</title>
     <link rel="icon" type="image/x-icon" href="../../images/favicons/nominas.ico">
 

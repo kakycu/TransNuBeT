@@ -409,7 +409,8 @@ if (!function_exists('solicitud_licencia_html')) {
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <link rel="stylesheet" href="/responsive-global.css">
     <title>Solicitud de licencia</title>
 </head>
 <body style="margin:0; padding:1.5rem 0.75rem; background:#1c1c1c; font-family:Segoe UI, Arial, sans-serif;">

@@ -484,7 +484,7 @@ if (isset($_GET['reporte']) && $_GET['reporte'] === 'bajas') {
 
     header('Content-Type: text/html; charset=utf-8');
     echo '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">'
-        . '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        . '<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">'
         . '<title>' . $h($titulo_sistema) . ' · Reporte de Bajas</title>'
         . '<script src="../js/html2canvas.min.js"></script>'
         . '<script src="../js/jspdf.umd.min.js"></script>'
@@ -888,7 +888,7 @@ if (isset($_GET['reporte']) && $_GET['reporte'] === 'altas') {
 
     header('Content-Type: text/html; charset=utf-8');
     echo '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">'
-        . '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        . '<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">'
         . '<title>' . $h($titulo_sistema) . ' · Reporte de Altas</title>'
         . '<script src="../js/html2canvas.min.js"></script>'
         . '<script src="../js/jspdf.umd.min.js"></script>'
@@ -1016,7 +1016,7 @@ function ver_anexo_14($pdo) {
 
     header('Content-Type: text/html; charset=utf-8');
     echo '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">'
-        . '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        . '<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">'
         . '<title>' . $h($sistema) . ' · Anexo 14 (Vista previa)</title>'
         . $estilos
         . '<style>' . $css . '</style></head><body>'
@@ -1632,6 +1632,7 @@ foreach ($trabajadores_data as $t) {
     <?php include '../includes/theme_early.php'; ?>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <link rel="stylesheet" href="/responsive-global.css">
     <title><?php echo htmlspecialchars($config_empresa['nombre_empresa']); ?> | Listado de Empleados</title>
     <link rel="icon" type="image/x-icon" href="../../images/favicons/nominas.ico">
     

@@ -323,9 +323,10 @@ if (!empty($error_mensaje) && !$es_oferta_temporal) {
     <html lang="es" data-theme="dark">
     <head>
         <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
         <title>Error - Factura no encontrada</title>
         <link href="css/bootstrap5.3.0/bootstrap.min.css" rel="stylesheet">
+        <link rel="stylesheet" href="css/responsive.css">
         <link rel="stylesheet" href="css/sweetalert2.min.css">
         <link rel="stylesheet" href="css/font-awesome6.4.0/css/all.min.css">
         <style>
@@ -456,10 +457,11 @@ ob_end_flush();
 <html lang="es" data-theme="black">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>SISFACT PDL Visiones - <?php echo $es_oferta_temporal ? 'Oferta' : 'Factura'; ?> <?php echo $factura['no_fact']; ?></title>
     <link rel="icon" type="image/x-icon" href="assets/LogoV.png">
     <link href="css/bootstrap5.3.0/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="css/responsive.css">
     <link rel="stylesheet" href="css/font-awesome6.4.0/css/all.min.css">
     <!-- SweetAlert2 -->
     <link rel="stylesheet" href="css/sweetalert2.min.css">

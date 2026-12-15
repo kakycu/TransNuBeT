@@ -8,6 +8,7 @@ if (!file_exists(__DIR__ . '/config.php')) {
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+        <link rel="stylesheet" href="/responsive-global.css">
         <title>Sistema sin configurar</title>
         <link rel="stylesheet" href="css/font-awesome6.4.0/css/all.min.css">
         <script src="js/sweetalert2.all.min.js"></script>
@@ -1192,7 +1193,8 @@ rsort($anios_cierres_realizados);
 <head>
     <?php include 'includes/theme_early.php'; ?>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <link rel="stylesheet" href="/responsive-global.css">
     <title><?php echo htmlspecialchars($config_empresa['nombre_empresa']); ?> | Dashboard</title>
     <link rel="icon" type="image/x-icon" href="../images/favicons/nominas.ico">
     

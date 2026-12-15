@@ -119,9 +119,10 @@ if (isset($_SESSION['usuario_id']) && !empty($_SESSION['usuario_id'])) {
 <html lang="es">
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Sistema en Mantenimiento - SISFACT PDL Visiones</title>
     <link rel="icon" type="image/x-icon" href="assets/LogoV.png">
+    <link rel="stylesheet" href="css/responsive.css">
     <script src="js/font-awesome6.4.0/js/all.min.js"></script>
     <style>
         * {
@@ -588,7 +589,7 @@ if (isset($_SESSION['usuario_id']) && !empty($_SESSION['usuario_id'])) {
 <html lang="es">
 <head>
 <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>SESIÓN ABIERTA - SISFACT PDL Visiones - Plataforma de Facturación e Impresión</title>
   <link rel="icon" type="image/x-icon" href="assets/LogoV.png">
     <script src="js/font-awesome6.4.0/js/all.min.js"></script>
@@ -1136,10 +1137,11 @@ $whatsapp_numero_formateado = $configWhatsApp['whatsapp_activo'] && $configWhats
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>SISFACT PDL Visiones - Plataforma de Facturación e Impresión</title>
   <link rel="icon" type="image/x-icon" href="assets/LogoV.png">
   <link href="css/bootstrap5.3.0/bootstrap.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="css/responsive.css">
   <link href="css/Animate4.1.1/animate.min.css" rel="stylesheet" />
   <link rel="stylesheet" href="css/index.css">
   <!-- SweetAlert2 -->

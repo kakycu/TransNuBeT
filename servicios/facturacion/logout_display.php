@@ -66,6 +66,7 @@ session_destroy();
   <title>Despedida SISFACT PDL VISIONES</title>
   <link rel="icon" type="image/x-icon" href="assets/LogoV.png">
   <link href="css/bootstrap5.3.0/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/responsive.css">
   <link rel="stylesheet" href="css/font-awesome6.4.0/css/all.min.css">
   <link rel="stylesheet" href="css/sweetalert2.min.css">
   <!-- Animate.css para animaciones -->

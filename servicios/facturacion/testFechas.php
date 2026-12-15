@@ -5,6 +5,9 @@ require_once 'config/init.php';
 echo "<!DOCTYPE html>
 <html>
 <head>
+    <meta charset='UTF-8'>
+    <meta name='viewport' content='width=device-width, initial-scale=1.0, viewport-fit=cover'>
+    <link rel='stylesheet' href='css/responsive.css'>
     <title>Test Funciones Fechas</title>
     <style>
         body { font-family: Arial, sans-serif; margin: 20px; }

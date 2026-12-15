@@ -732,7 +732,8 @@ if ($ip_bloqueada || !$token_valido) {
 <html lang="es" data-bs-theme="dark" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="stylesheet" href="/responsive-global.css">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cmVjdCB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgcng9IjIwIiBmaWxsPSIjMGQzYjY2Ii8+PHBhdGggZmlsbD0iIzdlZTc4NyIgZD0iTTUwIDE1TDg1IDI1djI1YzAgMjAtMTUgMzUtMzUgNDAtMjAtNS0zNS0yMC0zNS00MFYyNXoiLz48L3N2Zz4=">
 <title>SISGESNOM · Acceso</title>
 <link href="css/bootstrap.min.css" rel="stylesheet">
@@ -1243,7 +1244,8 @@ $flashJson = json_encode($flash, JSON_UNESCAPED_UNICODE);
 <html lang="es" data-bs-theme="dark" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="stylesheet" href="/responsive-global.css">
 <title>SISGESNOM · Generador de Licencias</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cmVjdCB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgcng9IjIwIiBmaWxsPSIjMGQzYjY2Ii8+PHBhdGggZmlsbD0iIzdlZTc4NyIgZD0iTTUwIDE1TDg1IDI1djI1YzAgMjAtMTUgMzUtMzUgNDAtMjAtNS0zNS0yMC0zNS00MFYyNXoiLz48L3N2Zz4=">
 <link href="css/bootstrap.min.css" rel="stylesheet">

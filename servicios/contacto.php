@@ -429,7 +429,8 @@ $valor = fn(string $k): string => htmlspecialchars(trim((string)($_POST[$k] ?? '
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="stylesheet" href="/responsive-global.css">
 <title>Póngase en Contacto con - <?= htmlspecialchars($nombreEmpresa, ENT_QUOTES, 'UTF-8') ?></title>
 <link rel="icon" type="image/png" href="/images/favicon.png">
 <link rel="stylesheet" href="/assets/winui.css">

@@ -786,14 +786,44 @@ $stats = (isset($conn) && !$conn->connect_error) ? getSystemStats($conn) : ['tot
 
     /* Responsive */
     @media (max-width: 768px) {
-        #toolsModalContainer .stats-grid, 
-        #toolsModalContainer .export-grid,
+        #toolsModalContainer { padding: 10px; }
+        #toolsModalContainer .modal-header-tools {
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        #toolsModalContainer .logo-section { min-width: 0; gap: 8px; }
+        #toolsModalContainer .logo-text h2 { font-size: 1rem; }
+        #toolsModalContainer .stats-grid,
+        #toolsModalContainer .export-grid {
+            grid-template-columns: 1fr;
+        }
+        #toolsModalContainer .tab-navigation {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 4px;
+        }
+        #toolsModalContainer .tab-btn {
+            min-width: 0;
+            padding: 8px 4px;
+            font-size: 0.78rem;
+            gap: 4px;
+        }
+        #toolsModalContainer .sub-tab-navigation {
+            flex-direction: column;
+            gap: 4px;
+        }
+        #toolsModalContainer .sub-tab-btn {
+            width: 100%;
+            padding: 8px 6px;
+        }
         #toolsModalContainer .col-md-8,
         #toolsModalContainer .col-md-4 {
-            grid-template-columns: 1fr;
             flex: 0 0 100%;
             max-width: 100%;
         }
+        #toolsModalContainer .stat-card { padding: 10px; }
+        #toolsModalContainer .card { padding: 12px; }
     }
 
     /* Logo fallback */

@@ -5,7 +5,7 @@
 
 android {
     namespace = "com.unicorniosoftware.app"
-    compileSdk = 35
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.unicorniosoftware.app"
@@ -48,6 +48,7 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+    compileSdkMinor = 0
 }
 
 dependencies {

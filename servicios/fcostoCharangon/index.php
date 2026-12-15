@@ -1578,6 +1578,7 @@ if ((isset($_POST['action']) && $_POST['action'] == 'excel') || (isset($_GET['ac
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <link rel="stylesheet" href="/responsive-global.css">
     <title>Sistema Ficha de Costo - Transporte</title>
     <link rel="icon" type="image/png" href="favicon.png">
     <link href="../nominas/css/bootstrap5.3.0/bootstrap.min.css" rel="stylesheet">

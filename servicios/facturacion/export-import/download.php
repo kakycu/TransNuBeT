@@ -237,6 +237,7 @@ echo "<!DOCTYPE html>
     
     <!-- Bootstrap 5 -->
     <link href='../css/bootstrap5.3.0/bootstrap.min.css' rel='stylesheet'>
+    <link rel="stylesheet" href="css/responsive.css">
     
     <!-- Font Awesome -->
     <link rel='stylesheet' href='../css/font-awesome6.4.0/css/all.min.css'>

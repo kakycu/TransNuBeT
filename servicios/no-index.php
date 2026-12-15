@@ -9,7 +9,8 @@ $client_ip = $_SERVER['REMOTE_ADDR'] ?? 'Desconocida';
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="stylesheet" href="/responsive-global.css">
 <title><?php echo $page_title; ?></title>
 <link rel="icon" type="image/png" href="/images/favicon.png">
 <link rel="stylesheet" href="/css/font-awesome6.4.0/css/all.min.css">

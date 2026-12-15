@@ -4650,6 +4650,7 @@ $all_centros = $pdo->query("SELECT id, codigo, nombre FROM centros_costo ORDER B
     <?php include '../includes/theme_early.php'; ?>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <link rel="stylesheet" href="/responsive-global.css">
     <title>Gestión de Nóminas - <?php echo htmlspecialchars($config_empresa['nombre_empresa']); ?></title>
     
 	    <!-- Fonts & Icons -->

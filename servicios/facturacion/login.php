@@ -348,7 +348,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <link rel="stylesheet" href="css/responsive.css">
     <title>Login Exitoso</title>
     <script src="js/sweetalert211.js"></script>
       <link rel="stylesheet" href="css/font-awesome6.4.0/css/all.min.css" />
@@ -392,7 +393,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     </style>
 </head>
-<body>
+<body class="login-body">
     <?php
     // Obtener el último acceso del usuario desde histórico_operaciones
     $ultimo_acceso = '';
@@ -621,7 +622,8 @@ var tituloBienvenida = saludo + ' de nuevo!';
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <link rel="stylesheet" href="css/responsive.css">
   <title>SISFACT PDL Visiones - Iniciar Sesión</title>
   <link rel="icon" type="image/x-icon" href="assets/LogoV.png">
   <link rel="stylesheet" href="css/font-awesome6.4.0/css/all.min.css" />
@@ -747,7 +749,7 @@ var tituloBienvenida = saludo + ' de nuevo!';
 	.input-custom.is-invalid { border-color: #dc3545 !important; box-shadow: 0 0 10px rgba(220, 53, 69, 0.2); }
   </style>
 </head>
-<body>
+<body class="login-body">
 
 <!-- TARJETA LOGIN -->
 <div class="login-card animate__animated animate__fadeInDown" role="dialog" aria-labelledby="loginTitle">
