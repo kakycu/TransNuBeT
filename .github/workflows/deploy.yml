@@ -10,6 +10,10 @@ on:
         type: boolean
         default: false
 
+concurrency:
+  group: deploy-infinityfree
+  cancel-in-progress: false
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -55,7 +59,12 @@ jobs:
           printf '<?php\nreturn %s;\n' "'$tok'" > api/eltoque-token.local.php
           echo "Token de elTOQUE preparado para el deploy."
 
+      # La APK y su codigo no se suben al hosting web: pesan ~40 MB y hacian
+      # que InfinityFree cortara la conexion FTP (ECONNRESET). La APK se
+      # publica en GitHub Releases y se descarga desde ahi.
       - name: Subir archivos por FTP
+        id: ftp
+        continue-on-error: true
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.FTP_SERVER }}
@@ -72,7 +81,24 @@ jobs:
             **/.github/**
             **/node_modules/**
             **/*.psd
-            # La APK y su codigo no se suben al hosting web: pesan ~40 MB y
-            # hacian que InfinityFree cortara la conexion FTP (ECONNRESET).
-            # El APK se publica en GitHub Releases y se descarga desde ahi.
+            **/android-apk/**
+
+      - name: Reintentar subida por FTP
+        if: steps.ftp.outcome == 'failure'
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          port: 21
+          server-dir: /htdocs/
+          protocol: ftps
+          state-name: ${{ steps.estado.outputs.name }}
+          dangerous-clean-slate: false
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/.github/**
+            **/node_modules/**
+            **/*.psd
             **/android-apk/**
