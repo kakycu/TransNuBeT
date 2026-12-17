@@ -1,17 +1,29 @@
 {
   "appName": "EcosisUnicorn",
   "packageName": "com.unicorniosoftware.app",
-  "versionCode": 22,
-  "versionName": "1.0.14",
-  "apkUrl": "https://github.com/kakycu/TransNuBeT/releases/download/v1.0.14/EcosisUnicorn.apk",
+  "versionCode": 23,
+  "versionName": "1.0.15",
+  "apkUrl": "https://github.com/kakycu/TransNuBeT/releases/download/v1.0.15/EcosisUnicorn.apk",
   "downloadPageUrl": "https://unicorniosoftware.gt.tc/",
-  "changelog": "Actualización automática publicada desde el commit: fix: deploy FTP propio con manifiesto y reintentos para InfinityFree",
+  "changelog": "Actualización automática publicada desde el commit: feat: botones flotantes inicio/fin de pagina en facturacion (solo movil/tableta)",
   "required": false,
   "releasedAt": "2026-12-17",
   "minSupportedVersionCode": 1,
   "sizeBytes": 0,
   "sha256": "",
   "changes": [
+    {
+      "versionCode": 23,
+      "versionName": "1.0.15",
+      "date": "2026-12-17",
+      "title": "feat: botones flotantes inicio/fin de pagina en facturacion (solo movil/tableta)",
+      "summary": "Actualización automática publicada desde el commit: feat: botones flotantes inicio/fin de pagina en facturacion (solo movil/tableta)",
+      "changelog": "Actualización automática publicada desde el commit: feat: botones flotantes inicio/fin de pagina en facturacion (solo movil/tableta)",
+      "novedades": [
+        "Actualización automática publicada desde el commit: feat: botones flotantes inicio/fin de pagina en facturacion (solo movil/tableta)"
+      ],
+      "correcciones": []
+    },
     {
       "versionCode": 22,
       "versionName": "1.0.14",
