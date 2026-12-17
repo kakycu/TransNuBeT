@@ -1,17 +1,29 @@
 {
   "appName": "EcosisUnicorn",
   "packageName": "com.unicorniosoftware.app",
-  "versionCode": 19,
-  "versionName": "1.0.11",
-  "apkUrl": "https://github.com/kakycu/TransNuBeT/releases/download/v1.0.11/EcosisUnicorn.apk",
+  "versionCode": 20,
+  "versionName": "1.0.12",
+  "apkUrl": "https://github.com/kakycu/TransNuBeT/releases/download/v1.0.12/EcosisUnicorn.apk",
   "downloadPageUrl": "https://unicorniosoftware.gt.tc/",
-  "changelog": "Las tasas se consultan a elTOQUE solo cuando el usuario lo pide (botón Actualizar / abrir el modal), sin procesos automáticos.",
+  "changelog": "Actualización automática publicada desde el commit: Corregir permiso de gradlew y hacer deploy FTP más resistente",
   "required": false,
-  "releasedAt": "2026-11-25",
+  "releasedAt": "2026-12-17",
   "minSupportedVersionCode": 1,
   "sizeBytes": 0,
   "sha256": "",
   "changes": [
+    {
+      "versionCode": 20,
+      "versionName": "1.0.12",
+      "date": "2026-12-17",
+      "title": "Corregir permiso de gradlew y hacer deploy FTP más resistente",
+      "summary": "Actualización automática publicada desde el commit: Corregir permiso de gradlew y hacer deploy FTP más resistente",
+      "changelog": "Actualización automática publicada desde el commit: Corregir permiso de gradlew y hacer deploy FTP más resistente",
+      "novedades": [
+        "Actualización automática publicada desde el commit: Corregir permiso de gradlew y hacer deploy FTP más resistente"
+      ],
+      "correcciones": []
+    },
     {
       "versionCode": 19,
       "versionName": "1.0.11",
