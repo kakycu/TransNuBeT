@@ -20,32 +20,11 @@ jobs:
     steps:
       - name: Obtener codigo del repositorio
         uses: actions/checkout@v4
-
-      # El estado de sincronizacion (.ftp-deploy-sync-state*.json) se guarda en el
-      # servidor y recuerda que archivos se subieron la ultima vez. Si se borran
-      # archivos o carpetas DIRECTAMENTE en InfinityFree, ese estado queda
-      # desfasado: en el siguiente deploy la accion intenta borrar en remoto
-      # rutas que ya no existen y falla con "550 Can't change directory ...".
-      #
-      # Solucion: usar un nombre de estado nuevo (subida completa, sin borrados).
-      # - Push normal  -> .ftp-deploy-sync-state-v2.json
-      # - Manual (Actions > Deploy a InfinityFree > Run workflow > reset_state)
-      #   -> .ftp-deploy-sync-state-<timestamp>.json
-      - name: Elegir archivo de estado de sincronizacion
-        id: estado
-        shell: bash
-        run: |
-          if [ "${{ inputs.reset_state }}" = "true" ]; then
-            echo "name=.ftp-deploy-sync-state-$(date -u +%Y%m%d%H%M%S).json" >> "$GITHUB_OUTPUT"
-            echo "Reiniciando estado: subida completa sin borrados remotos."
-          else
-            echo "name=.ftp-deploy-sync-state-v2.json" >> "$GITHUB_OUTPUT"
-          fi
+        with:
+          fetch-depth: 0
 
       # api/eltoque-token.local.php esta en .gitignore (no se versiona el token),
-      # asi que el servidor nunca lo recibia: en produccion faltaban las monedas
-      # digitales (USDT/BTC/BNB/TRX) y solo se listaban las 7 del scraping.
-      # Se reconstruye aqui desde el secreto antes de subir los archivos.
+      # asi que se reconstruye aqui desde el secreto antes de subir los archivos.
       - name: Preparar token de elTOQUE para el servidor
         env:
           ELTOQUE_API_TOKEN: ${{ secrets.ELTOQUE_API_TOKEN }}
@@ -59,46 +38,15 @@ jobs:
           printf '<?php\nreturn %s;\n' "'$tok'" > api/eltoque-token.local.php
           echo "Token de elTOQUE preparado para el deploy."
 
-      # La APK y su codigo no se suben al hosting web: pesan ~40 MB y hacian
-      # que InfinityFree cortara la conexion FTP (ECONNRESET). La APK se
-      # publica en GitHub Releases y se descarga desde ahi.
+      # Se reemplaza FTP-Deploy-Action por un script propio: la accion perdia la
+      # conexion FTP a mitad de la subida y borraba su archivo de estado. El
+      # script sube solo lo cambiado (manifiesto sha256 en el servidor), reintenta
+      # por archivo y nunca asume que el servidor esta vacio.
       - name: Subir archivos por FTP
-        id: ftp
-        continue-on-error: true
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          port: 21
-          server-dir: /htdocs/
-          protocol: ftps
-          state-name: ${{ steps.estado.outputs.name }}
-          dangerous-clean-slate: false
-          exclude: |
-            **/.git*
-            **/.git*/**
-            **/.github/**
-            **/node_modules/**
-            **/*.psd
-            **/android-apk/**
-
-      - name: Reintentar subida por FTP
-        if: steps.ftp.outcome == 'failure'
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          port: 21
-          server-dir: /htdocs/
-          protocol: ftps
-          state-name: ${{ steps.estado.outputs.name }}
-          dangerous-clean-slate: false
-          exclude: |
-            **/.git*
-            **/.git*/**
-            **/.github/**
-            **/node_modules/**
-            **/*.psd
-            **/android-apk/**
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          DEPLOY_FALLBACK_BASE: 850aa7454c5700ecf32ffe5ac1a434949657b5b9
+          DEPLOY_FORCE_ALL: ${{ inputs.reset_state }}
+        run: python3 .github/scripts/deploy_ftp.py
