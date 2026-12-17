@@ -1,17 +1,29 @@
 {
   "appName": "EcosisUnicorn",
   "packageName": "com.unicorniosoftware.app",
-  "versionCode": 20,
-  "versionName": "1.0.12",
-  "apkUrl": "https://github.com/kakycu/TransNuBeT/releases/download/v1.0.12/EcosisUnicorn.apk",
+  "versionCode": 21,
+  "versionName": "1.0.13",
+  "apkUrl": "https://github.com/kakycu/TransNuBeT/releases/download/v1.0.13/EcosisUnicorn.apk",
   "downloadPageUrl": "https://unicorniosoftware.gt.tc/",
-  "changelog": "Actualización automática publicada desde el commit: Corregir permiso de gradlew y hacer deploy FTP más resistente",
+  "changelog": "Actualización automática publicada desde el commit: fix: releases.php carga version.json desde GitHub para mostrar Rev. 20",
   "required": false,
   "releasedAt": "2026-12-17",
   "minSupportedVersionCode": 1,
   "sizeBytes": 0,
   "sha256": "",
   "changes": [
+    {
+      "versionCode": 21,
+      "versionName": "1.0.13",
+      "date": "2026-12-17",
+      "title": "fix: releases.php carga version.json desde GitHub para mostrar Rev. 20",
+      "summary": "Actualización automática publicada desde el commit: fix: releases.php carga version.json desde GitHub para mostrar Rev. 20",
+      "changelog": "Actualización automática publicada desde el commit: fix: releases.php carga version.json desde GitHub para mostrar Rev. 20",
+      "novedades": [
+        "Actualización automática publicada desde el commit: fix: releases.php carga version.json desde GitHub para mostrar Rev. 20"
+      ],
+      "correcciones": []
+    },
     {
       "versionCode": 20,
       "versionName": "1.0.12",
