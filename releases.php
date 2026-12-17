@@ -386,7 +386,7 @@
         var currentDate = document.getElementById('currentDate');
         var downloadBtn = document.getElementById('downloadBtn');
         var sideNote = document.getElementById('sideNote');
-        var urls = ['android-apk/dist/version.json', 'https://raw.githubusercontent.com/kakycu/TransNuBeT/main/android-apk/dist/version.json'];
+        var urls = ['https://raw.githubusercontent.com/kakycu/TransNuBeT/main/android-apk/dist/version.json'];
         
         function releaseAnchor(c) {
             var vc = parseInt(c.versionCode,10)||0;
@@ -512,4 +512,3 @@
     </script>
 </body>
 </html>
-
