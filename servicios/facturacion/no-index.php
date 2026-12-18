@@ -364,5 +364,6 @@ $BASE_URL = '/' . $CarpetaSistema . '/';
                      "background: #d13438; color: white; padding: 2px 5px; border-radius: 3px;", 
                      "color: #a0a0a0;");
     </script>
+<?php include __DIR__ . '/includes/scroll-buttons.php'; ?>
 </body>
 </html>

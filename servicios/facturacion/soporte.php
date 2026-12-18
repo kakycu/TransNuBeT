@@ -533,5 +533,6 @@ if(!nombre || !email || !desc) {
             window.location.href = `mailto:<?php echo $soporte_email; ?>?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
         }
     </script>
+<?php include __DIR__ . '/includes/scroll-buttons.php'; ?>
 </body>
 </html>

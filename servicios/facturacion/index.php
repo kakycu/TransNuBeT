@@ -4651,5 +4651,6 @@ document.addEventListener('DOMContentLoaded', function() {
         </div>
     </div>
 </div>
+<?php include __DIR__ . '/includes/scroll-buttons.php'; ?>
 </body>
 </html>

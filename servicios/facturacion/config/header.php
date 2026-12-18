@@ -257,3 +257,4 @@ function convertirTriada(num) {
 }
     </script>
 <?php } ?>
+<?php include __DIR__ . '/../includes/scroll-buttons.php'; ?>

@@ -492,5 +492,6 @@ $BASE_URL = '/' . $CarpetaSistema . '/';
             errorCode.style.opacity = errorCode.style.opacity === '0.8' ? '1' : '0.8';
         }, 1000);
     </script>
+<?php include __DIR__ . '/includes/scroll-buttons.php'; ?>
 </body>
 </html>

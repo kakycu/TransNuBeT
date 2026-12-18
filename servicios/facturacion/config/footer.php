@@ -415,3 +415,4 @@ $color_accent = $_SESSION['color_accent'] ?? '#0078d4';
             });
         });
     </script>
+<?php include __DIR__ . '/../includes/scroll-buttons.php'; ?>

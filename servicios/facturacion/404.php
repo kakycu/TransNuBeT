@@ -450,5 +450,6 @@ $BASE_URL = '/' . $CarpetaSistema . '/';
             });
         });
     </script>
+<?php include __DIR__ . '/includes/scroll-buttons.php'; ?>
 </body>
 </html>
