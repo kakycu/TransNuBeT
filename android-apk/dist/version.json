@@ -1,17 +1,29 @@
 {
   "appName": "EcosisUnicorn",
   "packageName": "com.unicorniosoftware.app",
-  "versionCode": 25,
-  "versionName": "1.0.17",
-  "apkUrl": "https://github.com/kakycu/TransNuBeT/releases/download/v1.0.17/EcosisUnicorn.apk",
+  "versionCode": 26,
+  "versionName": "1.0.18",
+  "apkUrl": "https://github.com/kakycu/TransNuBeT/releases/download/v1.0.18/EcosisUnicorn.apk",
   "downloadPageUrl": "https://unicorniosoftware.gt.tc/",
-  "changelog": "Actualización automática publicada desde el commit: feat: casilla Marcar todos en seleccion de vacaciones y nota de cierre solo en diciembre",
+  "changelog": "Actualización automática publicada desde el commit: feat: período anual en ASSP y resumen sin/con tarjeta; impresión del submayor",
   "required": false,
   "releasedAt": "2026-12-27",
   "minSupportedVersionCode": 1,
   "sizeBytes": 0,
   "sha256": "",
   "changes": [
+    {
+      "versionCode": 26,
+      "versionName": "1.0.18",
+      "date": "2026-12-27",
+      "title": "feat: período anual en ASSP y resumen sin/con tarjeta; impresión del submayor",
+      "summary": "Actualización automática publicada desde el commit: feat: período anual en ASSP y resumen sin/con tarjeta; impresión del submayor",
+      "changelog": "Actualización automática publicada desde el commit: feat: período anual en ASSP y resumen sin/con tarjeta; impresión del submayor",
+      "novedades": [
+        "Actualización automática publicada desde el commit: feat: período anual en ASSP y resumen sin/con tarjeta; impresión del submayor"
+      ],
+      "correcciones": []
+    },
     {
       "versionCode": 25,
       "versionName": "1.0.17",
