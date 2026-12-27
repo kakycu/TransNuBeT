@@ -13730,11 +13730,9 @@ $('#extraTarifaLey, #extraTarifaConvenio').on('change', function() {
     // Modal Vacaciones
     var rangoActivo = 'todos';
 
-    function renderWorkerList(term = '') {
+    function obtenerTrabajadoresFiltradosVac(term = '') {
         var areaVal = $('#filterVacArea').val();
         var ccVal = $('#filterVacCC').val();
-        var html = '';
-        
         var filtered = trabajadores.filter(w => {
             var matchesSearch = !term || w.nombre_completo.toLowerCase().includes(term.toLowerCase()) || w.codigo.toLowerCase().includes(term.toLowerCase());
             var matchesArea = !areaVal || parseInt(w.area_id) === parseInt(areaVal);
@@ -13755,6 +13753,31 @@ $('#extraTarifaLey, #extraTarifaConvenio').on('change', function() {
                 }
             });
         }
+        return filtered;
+    }
+
+    function obtenerElegiblesVacacionesVisibles(term = '') {
+        return obtenerTrabajadoresFiltradosVac(term).filter(function(w) {
+            var diasAcum = parseFloat(w.dias_acumulados) || 0;
+            return diasAcum > 0 && !idsConNomina.includes(w.id);
+        });
+    }
+
+    function actualizarCheckMarcarTodosVac() {
+        var elegibles = obtenerElegiblesVacacionesVisibles($('#searchWorker').val());
+        var marcados = elegibles.filter(function(w) {
+            return selectedWorkers.some(function(s) { return s.id == w.id; });
+        }).length;
+        var $chk = $('#checkMarcarTodosVac');
+        $chk.prop('disabled', elegibles.length === 0);
+        $chk.prop('checked', elegibles.length > 0 && marcados === elegibles.length);
+        $chk.prop('indeterminate', marcados > 0 && marcados < elegibles.length);
+        $('#marcarTodosVacInfo').text(elegibles.length > 0 ? (marcados + ' de ' + elegibles.length) : 'Sin disponibles');
+    }
+
+    function renderWorkerList(term = '') {
+        var html = '';
+        var filtered = obtenerTrabajadoresFiltradosVac(term);
         
         filtered.forEach(w => {
             var isSelected = selectedWorkers.some(s => s.id == w.id);
@@ -13868,7 +13891,41 @@ $('#extraTarifaLey, #extraTarifaConvenio').on('change', function() {
                     </div>`;
         });
         $('#workerList').html(html || '<div class="p-3 text-white-50 text-center"><i class="fas fa-user-slash fa-2x mb-2 d-block"></i>No hay resultados</div>');
+        actualizarCheckMarcarTodosVac();
     }
+
+    $(document).on('change', '#checkMarcarTodosVac', function() {
+        var marcar = $(this).is(':checked');
+        var elegibles = obtenerElegiblesVacacionesVisibles($('#searchWorker').val());
+        if (marcar) {
+            var marcarLiquidacion = $('#checkLiquidarTodosVac').is(':checked');
+            elegibles.forEach(function(w) {
+                if (selectedWorkers.some(function(s) { return s.id == w.id; })) return;
+                var acumNuevo = Math.max(0, parseFloat(w.dias_acumulados) || 0);
+                selectedWorkers.push({
+                    id: w.id,
+                    nombre: w.nombre_completo,
+                    codigo: w.codigo,
+                    salario: parseFloat(w.salario_mensual),
+                    dias_acumulados: acumNuevo,
+                    dias_a_pagar: marcarLiquidacion ? (Math.round(acumNuevo * 100) / 100) : '',
+                    liquidar_todo: marcarLiquidacion
+                });
+            });
+        } else {
+            var idsQuitar = elegibles.map(function(w) { return String(w.id); });
+            selectedWorkers = selectedWorkers.filter(function(s) {
+                return idsQuitar.indexOf(String(s.id)) === -1;
+            });
+            if (!selectedWorkers.length) {
+                $('#checkLiquidarTodosVac').prop('checked', false);
+            } else {
+                $('#checkLiquidarTodosVac').prop('checked', selectedWorkers.every(function(x) { return !!x.liquidar_todo; }));
+            }
+        }
+        renderWorkerList($('#searchWorker').val());
+        updateSelectedList();
+    });
 
     $('.rango-btn').on('click', function() {
         $('.rango-btn').removeClass('active');
@@ -14101,14 +14158,6 @@ $(document).on('click', '#workerList .worker-item:not(.disabled)', function(){
 $('#modalVacaciones').on('show.bs.modal', function(){ 
     selectedWorkers=[]; 
     $('#checkLiquidarTodosVac').prop('checked', false);
-    // En diciembre se sugiere liquidar todo el saldo, sin marcarlo por defecto
-    var mesPeriodoVac = parseInt(String(periodo || '').split('-')[1], 10) || 0;
-    var $avisoDic = $('#avisoLiquidacionDiciembreVac');
-    if (mesPeriodoVac === 12) {
-        $avisoDic.removeClass('d-none').addClass('d-flex');
-    } else {
-        $avisoDic.addClass('d-none').removeClass('d-flex');
-    }
     renderWorkerList(); 
     updateSelectedList(); 
     $('#searchWorker').val(''); 

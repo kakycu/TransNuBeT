@@ -8819,14 +8819,15 @@ if ($existe_nomina) {
                 <input type="hidden" name="tipo_descuento_vacaciones" id="tipoDescuentoVac" value="total_rangos">
                 
                 <div class="modal-body">
-                    <div id="avisoLiquidacionDiciembreVac" class="alert alert-warning d-none align-items-start gap-2" style="background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.4); color: #fbbf24; border-radius: 0.75rem; padding: 0.625rem 0.875rem; font-size: 0.8rem;">
+                    <?php if ((int)substr((string)$periodo, 5, 2) === 12): ?>
+                    <div id="avisoLiquidacionDiciembreVac" class="alert alert-warning d-flex align-items-start gap-2" style="background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.4); color: #fbbf24; border-radius: 0.75rem; padding: 0.625rem 0.875rem; font-size: 0.8rem;">
                         <i class="fas fa-calendar-check mt-1"></i>
                         <div>
                             <strong>Cierre de año:</strong> al pasar de un año a otro no debe quedar saldo en el submayor de vacaciones salvo excepciones manuales.
                             Marque <em>&laquo;Liquidar todo el saldo&raquo;</em> en los trabajadores que deban quedar en 0.00 días.
-                            <span class="d-block text-white-50 mt-1">La casilla no se marca sola; usted decide en cada caso.</span>
                         </div>
                     </div>
+                    <?php endif; ?>
                     <div class="mb-3">
                         <label class="form-label"><i class="fas fa-filter me-1"></i> Filtrar por rango de días disponibles</label>
                         <div class="rango-dias-selector">
@@ -8865,6 +8866,15 @@ if ($existe_nomina) {
                             <div class="search-box">
                                 <i class="fas fa-search"></i>
                                 <input type="text" id="searchWorker" placeholder="Nombre..." autocomplete="off">
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                                <div class="form-check mb-0 d-flex align-items-center gap-2">
+                                    <input class="form-check-input mt-0" type="checkbox" id="checkMarcarTodosVac" title="Marcar todos los trabajadores disponibles de la lista" data-tooltip="Marcar todos los trabajadores disponibles de la lista" data-tooltip-theme="success">
+                                    <label class="form-check-label small" for="checkMarcarTodosVac" style="color:#60a5fa; cursor:pointer; user-select:none;">
+                                        <i class="fas fa-check-double me-1"></i>Marcar todos
+                                    </label>
+                                </div>
+                                <span class="small text-white-50" id="marcarTodosVacInfo"></span>
                             </div>
                             <div class="worker-list-container" id="workerList"></div>
                         </div>
