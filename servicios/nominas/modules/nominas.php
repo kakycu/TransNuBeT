@@ -9211,6 +9211,7 @@ if ($existe_nomina) {
                     <div class="col-md-auto" style="width:11rem;">
                         <label class="form-label mb-1" style="font-size:0.7rem; font-weight: 600; color: #f59e0b;"><i class="fas fa-calendar-day me-1"></i> Mes</label>
                         <select id="sinCuentaMes" class="form-select form-select-sm" title="Seleccionar mes" data-tooltip="Seleccionar mes" data-tooltip-theme="secondary">
+                            <option value="0">Año (todo el año)</option>
                             <?php
                             // Solo meses con valores (nóminas) para el año/estado por defecto; evita mostrar meses vacíos
                             try {

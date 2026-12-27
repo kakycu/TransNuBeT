@@ -53,13 +53,21 @@ if (file_exists($ruta_logo)) {
 // ========================
 $formato  = $_POST['formato'] ?? $_GET['formato'] ?? '';
 $accion   = $_POST['accion'] ?? $_GET['accion'] ?? '';
-$periodo  = $_POST['periodo'] ?? $_GET['periodo'] ?? date('Y-m');
+$periodo  = trim((string)($_POST['periodo'] ?? $_GET['periodo'] ?? date('Y-m')));
 $estado   = $_POST['estado'] ?? $_GET['estado'] ?? 'contabilizado';
 $cuenta   = $_POST['cuenta'] ?? $_GET['cuenta'] ?? 'sin';
 $trabajadorId = (int)($_POST['trabajador_id'] ?? $_GET['trabajador_id'] ?? 0);
 
-if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $periodo)) {
-    echo json_encode(['success' => false, 'mensaje' => 'Período no válido. Use el formato AAAA-MM.']);
+$esAnual = false;
+if (preg_match('/^\d{4}$/', $periodo)) {
+    $esAnual = true;
+    $anio = (int)$periodo;
+    $mes = 0;
+} elseif (preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $periodo)) {
+    $anio = (int)substr($periodo, 0, 4);
+    $mes = (int)substr($periodo, 5, 2);
+} else {
+    echo json_encode(['success' => false, 'mensaje' => 'Período no válido. Use el formato AAAA-MM o AAAA.']);
     exit;
 }
 
@@ -91,15 +99,18 @@ if (!in_array($cuenta, $cuentasPermitidas) && $cuenta !== 'todos') {
     exit;
 }
 
-$anio = (int)substr($periodo, 0, 4);
-$mes  = (int)substr($periodo, 5, 2);
-
 // ========================
 // TRABAJADORES CON NÓMINA EN EL PERÍODO Y SIN CUENTA BANCARIA
 // ========================
-function obtenerTrabajadoresSinCuenta($pdo, $anio, $mes, $estado, $cuenta, $trabajadorId = 0) {
+function obtenerTrabajadoresSinCuenta($pdo, $anio, $mes, $estado, $cuenta, $trabajadorId = 0, $esAnual = false) {
     $filtroEstado = '';
-    $params = [':anio' => $anio, ':mes' => $mes];
+    $params = [':anio' => $anio];
+    if ($esAnual) {
+        $filtroPeriodo = 'YEAR(n.periodo_desde) = :anio';
+    } else {
+        $filtroPeriodo = 'YEAR(n.periodo_desde) = :anio AND MONTH(n.periodo_desde) = :mes';
+        $params[':mes'] = $mes;
+    }
     if ($estado !== 'todos') {
         $filtroEstado = ' AND n.estado = :estado';
         $params[':estado'] = $estado;
@@ -126,8 +137,7 @@ function obtenerTrabajadoresSinCuenta($pdo, $anio, $mes, $estado, $cuenta, $trab
                COALESCE(SUM(n.importe_neto), 0) AS total_a_pagar
         FROM trabajadores t
         INNER JOIN nominas n ON n.trabajador_id = t.id
-        WHERE YEAR(n.periodo_desde) = :anio
-          AND MONTH(n.periodo_desde) = :mes
+        WHERE $filtroPeriodo
           $filtroCuenta
           $filtroTrabajador
           $filtroEstado
@@ -156,7 +166,7 @@ function obtenerTrabajadoresSinCuenta($pdo, $anio, $mes, $estado, $cuenta, $trab
     return $resultado;
 }
 
-$trabajadores = obtenerTrabajadoresSinCuenta($pdo, $anio, $mes, $estado, $cuenta, $trabajadorId);
+$trabajadores = obtenerTrabajadoresSinCuenta($pdo, $anio, $mes, $estado, $cuenta, $trabajadorId, $esAnual);
 
 $cuentaLabels = ['con' => 'Con cuenta', 'sin' => 'Sin cuenta', 'todos' => 'Todas las cuentas'];
 $cuenta_label = $cuentaLabels[$cuenta] ?? 'Sin cuenta';
@@ -177,7 +187,7 @@ if ($accion === 'lista') {
     echo json_encode([
         'success' => true,
         'periodo' => $periodo,
-        'periodo_label' => nombreMesEspanol($mes) . ' ' . $anio,
+        'periodo_label' => $esAnual ? ('Año ' . $anio) : (nombreMesEspanol($mes) . ' ' . $anio),
         'estado'  => $estado,
         'estado_label' => ($estado === 'todos') ? 'Todos los estados' : ucfirst($estado),
         'cuenta'  => $cuenta,
@@ -213,7 +223,7 @@ if (!is_dir($carpeta)) mkdir($carpeta, 0777, true);
 
 $nombreEmpresa = $config_empresa['nombre_empresa'];
 $tituloTxt = ($cuenta === 'con') ? 'RESUMEN CON TARJETA' : (($cuenta === 'todos') ? 'RESUMEN DE TRABAJADORES' : 'RESUMEN SIN TARJETA');
-$subtituloBase = strtoupper(nombreMesEspanol($mes)) . ' / ' . $anio;
+$subtituloBase = ($esAnual ? 'AÑO' : strtoupper(nombreMesEspanol($mes))) . ' / ' . $anio;
 $titulo = $tituloTxt;
 $subtitulo = ($cuenta === 'con') ? 'TRABAJADORES CON TARJETA ' . $subtituloBase : (($cuenta === 'todos') ? 'TRABAJADORES CON NÓMINAS ' . $subtituloBase : 'TRABAJADORES SIN TARJETA ' . $subtituloBase);
 $estadoTxt = ($estado === 'todos') ? 'Todos los estados' : ucfirst($estado);

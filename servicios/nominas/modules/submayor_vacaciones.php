@@ -615,7 +615,7 @@ case 'escala':
             @media print {
                 body { padding:0; }
                 .no-print { display: none !important; }
-                .page-sheet { height:100vh; }
+                .page-sheet { height:215mm; }
             }
             #auto-hide-toolbar { transition: transform 0.3s ease; }
             #auto-hide-toolbar.hidden { transform: translateY(-100%); }
@@ -3997,6 +3997,34 @@ $(document).ready(function () {
         document.body.removeChild(a);
     }
 
+    // Cabeceras planas para TXT: combina filas de encabezado con rowspan/colspan
+    function obtenerCabecerasPlanasTxt(dt, colSet) {
+        var numCols = dt.columns().count();
+        var etiquetas = [];
+        var ocupado = {};
+        $(dt.table().header()).find('tr').each(function (ri) {
+            var col = 0;
+            $(this).find('th').each(function () {
+                while (ocupado[ri + ':' + col]) col++;
+                var cs = parseInt($(this).attr('colspan'), 10) || 1;
+                var rs = parseInt($(this).attr('rowspan'), 10) || 1;
+                var txt = $(this).text().replace(/\s+/g, ' ').trim();
+                for (var r = 0; r < rs; r++) {
+                    for (var c = 0; c < cs; c++) {
+                        ocupado[(ri + r) + ':' + (col + c)] = true;
+                        etiquetas[col + c] = etiquetas[col + c] ? (etiquetas[col + c] + ' ' + txt) : txt;
+                    }
+                }
+                col += cs;
+            });
+        });
+        var headers = [];
+        for (var i = 0; i < numCols; i++) {
+            if (!colSet[i]) headers.push((etiquetas[i] || '').trim());
+        }
+        return headers;
+    }
+
     function exportarTxtDesdeTabla(dt, titulo, colsOmitir) {
         mostrarSwalExportando('TXT');
         var colSet = {};
@@ -4011,10 +4039,7 @@ $(document).ready(function () {
         txt += "Elaborado por: " + (globalEspecialistaRRHH || usuarioNombre) + "\n";
         txt += "Revisado por: " + globalEspecialistaGestion + "\n";
         txt += "Aprobado por: " + globalJefeProyecto + "\n\n";
-        var headers = [];
-        $(dt.table().header()).find('th').each(function (idx) {
-            if (!colSet[idx]) headers.push($(this).text().trim());
-        });
+        var headers = obtenerCabecerasPlanasTxt(dt, colSet);
         txt += headers.join("\t") + "\n";
         dt.rows({ search: 'applied' }).every(function () {
             var rowData = this.data();
@@ -4133,21 +4158,22 @@ $(document).ready(function () {
                         body { margin: 0; background:#ffffff !important; color:#000000 !important; font-family:Arial, sans-serif !important; font-size:10pt !important; }
                         .page-sheet { width: 279.4mm; height: 215.9mm; padding: 12mm 10mm 20mm 10mm; position: relative; background: #ffffff; page-break-after: always; overflow: hidden; }
                         .page-sheet.last { page-break-after: auto; }
-                        @media print { .page-sheet { height: 100vh; } }
+                        @media print { .page-sheet { height: 215mm; } }
                         @media print { .no-print { display: none !important; } }
                         #auto-hide-toolbar.hidden { transform: translateY(-100%); }
                         .print-footer { position: absolute; bottom: 10mm; left: 10mm; right: 10mm; border-top: 0.0625rem solid #bbb; padding-top: 0.3125rem; font-size: 7.5pt; color: #555; display: flex; justify-content: space-between; }
                         .dtp-header { padding-bottom: 0.0625rem; }
                         .dtp-sig { padding-top: 0.0625rem; padding-bottom: 0.0625rem; }
-                        table { width:100% !important; border-collapse:collapse !important; background:#fff !important; color:#000 !important; margin-top: 0.5rem; margin-bottom: 0.5rem; }
-                        table thead th, th { background:#e8e8e8 !important; color:#000 !important; border:0.0625rem solid #000 !important; font-weight:bold !important; text-align:center !important; white-space:normal !important; }
+                        table { width:100% !important; max-width:100% !important; border-collapse:collapse !important; background:#fff !important; color:#000 !important; margin-top: 0.25rem; margin-bottom: 0.25rem; }
+                        .page-sheet table { table-layout:fixed !important; }
+                        table thead th, th { background:#e8e8e8 !important; color:#000 !important; border:0.0625rem solid #000 !important; font-weight:bold !important; text-align:center !important; white-space:normal !important; font-size:7pt !important; line-height:1.15 !important; padding:0.1875rem 0.1875rem !important; overflow-wrap:anywhere !important; word-break:break-word !important; }
                         th span { display:block !important; }
-                        td { background:#ffffff !important; color:#000 !important; border:0.0625rem solid #000 !important; padding:0.375rem 0.5rem !important; }
+                        td { background:#ffffff !important; color:#000 !important; border:0.0625rem solid #000 !important; padding:0.1875rem 0.25rem !important; font-size:7pt !important; line-height:1.15 !important; white-space:normal !important; overflow-wrap:anywhere !important; word-break:break-word !important; }
                         .c-num, .c-center { text-align:center !important; }
                         .c-left { text-align:left !important; }
                         .total-row td, tfoot td, tfoot th { background:#f0f0f0 !important; font-weight:bold !important; color:#000 !important; text-align:center !important; }
                         .dtp-sig-table { border:none !important; margin:0 !important; }
-                        .dtp-sig-table td { border:none !important; padding:2.5rem 0.5rem 0 0.5rem !important; text-align:center !important; vertical-align:bottom !important; }
+                        .dtp-sig-table td { border:none !important; padding:2.5rem 0.5rem 0 0.5rem !important; text-align:center !important; vertical-align:bottom !important; font-size:9pt !important; }
                         .dtp-sig-table .sig-line { border-top: 0.0625rem solid #000000; width: 85%; margin: 0 auto 0.3125rem auto; }
                     `;
                     win.document.head.appendChild(styleElement);
@@ -4636,13 +4662,15 @@ $(document).ready(function () {
                 $(footCells[4]).text(fmt(sumarColumna(8)));
                 $(footCells[5]).text('$' + fmt(sumarColumna(9)));
                 $(footCells[6]).text(fmt(sumarColumna(10)));
-                $(footCells[7]).text(fmt(sumarColumna(11)));
+                $(footCells[7]).text('$' + fmt(sumarColumna(11)));
                 $(footCells[8]).text(fmt(sumarColumna(12)));
+                $(footCells[9]).text(fmt(sumarColumna(13)));
+                $(footCells[10]).text(fmt(sumarColumna(14)));
                 $(footCells[1]).text('TOTALES CONSOLIDADOS (' + api.rows({ search: 'applied' }).count() + ' trabajadores)');
             }
         },
         dom: '<"dt-toolbar"<"dt-length"l><"dt-buttons"B><"dt-search"f>>rt<"d-flex justify-content-between align-items-center flex-wrap"<"dt-info"i><"dt-pagination"p>>',
-        buttons: crearBotonesDataTable([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], [5, 6, 7, 8, 9, 10, 11], 'Consolidado Subsidiario del Submayor de Vacaciones', [0], [0, 1], 1, 'consolidado')
+        buttons: crearBotonesDataTable([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14], [5, 6, 7, 8, 9, 10, 11, 12, 13], 'Consolidado Subsidiario del Submayor de Vacaciones', [0], [0, 1], 1, 'consolidado')
     });
     aplicarBuscadorDataTable(tableSaldos, 'Buscar trabajador, cargo o área...');
 
@@ -5179,7 +5207,7 @@ var especialistaRRHH = globalEspecialistaRRHH;
         printWindow.document.write('body { font-family: "Arial", "Helvetica", sans-serif; color: #000000; background: #ffffff; font-size:10pt; line-height:1.4; }');
         printWindow.document.write('.page-sheet { width:279.4mm; height:215.9mm; padding:12mm 10mm 20mm 10mm; position: relative; background: #ffffff; page-break-after: always; overflow: hidden; }');
         printWindow.document.write('.page-sheet.last { page-break-after: auto; }');
-        printWindow.document.write('@media print { .page-sheet { height:100vh; } }');
+        printWindow.document.write('@media print { .page-sheet { height:215mm; } }');
         printWindow.document.write('@media print { .no-print { display: none !important; } }');
         printWindow.document.write('#auto-hide-toolbar { transition: transform 0.3s ease; }');
         printWindow.document.write('#auto-hide-toolbar.hidden { transform: translateY(-100%); }');
@@ -5187,8 +5215,9 @@ var especialistaRRHH = globalEspecialistaRRHH;
         printWindow.document.write('.header-logo { display: flex; align-items: center; justify-content: center; gap:1.25rem; margin-bottom:0.9375rem; min-height:3.75rem; }');
         printWindow.document.write('.header-logo img { max-height:3.75rem; max-width:7.5rem; object-fit: contain; }');
         printWindow.document.write('table { width:100%; border-collapse: collapse; margin-top:0.9375rem; margin-bottom:1.5625rem; }');
-        printWindow.document.write('th, td { border: 0.0625rem solid #000000; padding:0.375rem 0.5rem; text-align: left; vertical-align: top; color: #000000 !important; }');
-        printWindow.document.write('th { background-color: #e8e8e8 !important; color: #000000 !important; text-align: center; font-weight: bold; font-size:9pt; }');
+        printWindow.document.write('#pgTable, .pg-sheet-table { margin-top:0.25rem; margin-bottom:0.25rem; }');
+        printWindow.document.write('th, td { border: 0.0625rem solid #000000; padding:0.25rem 0.25rem; text-align: left; vertical-align: top; color: #000000 !important; font-size:8.5pt; line-height:1.2; overflow-wrap:anywhere; word-break:break-word; }');
+        printWindow.document.write('th { background-color: #e8e8e8 !important; color: #000000 !important; text-align: center; font-weight: bold; font-size:8pt; }');
         printWindow.document.write('table thead { display: table-header-group; }');
         printWindow.document.write('.header-table { width:100%; border: none; margin-bottom:1.25rem; }');
         printWindow.document.write('.header-table td { border: none; padding:0.25rem 0; }');
@@ -5240,7 +5269,7 @@ var especialistaRRHH = globalEspecialistaRRHH;
     
             theadHtml = '<thead>';
             theadHtml += '<tr><th style="text-align:center;" rowspan="2">Fecha<br>Mov.</th><th style="text-align:center;" rowspan="2">Período</th><th style="text-align:left;" rowspan="2">Operación</th>';
-            theadHtml += '<th style="text-align:center;" colspan="2">ENTRADAS<br>(+)</th><th style="text-align:center;" colspan="2">SALIDAS<br>(-)</th><th style="text-align:center;" colspan="2">SALDOS<br>CORRIDOS</th>';
+            theadHtml += '<th style="text-align:center;" colspan="2">ENTRADAS<br>(+)</th><th style="text-align:center;" colspan="2">SALIDAS<br>(-)</th><th style="text-align:center;" colspan="2">SALDOS<br>CORRIDOS</th><th style="text-align:left;" rowspan="2">Referencia /<br>Observaciones</th>';
             theadHtml += '</tr>';
             theadHtml += '<tr><th style="text-align:center;">Días</th><th style="text-align:center;">Importe<br>(CUP)</th><th style="text-align:center;">Días</th><th style="text-align:center;">Importe<br>(CUP)</th><th style="text-align:center;">Días</th><th style="text-align:center;">Importe<br>(CUP)</th></tr>';
             theadHtml += '</thead>';
@@ -5263,6 +5292,7 @@ var especialistaRRHH = globalEspecialistaRRHH;
                         r += '<td style="text-align:center;">' + (celdas[6] ? celdas[6].innerText.trim() : '-') + '</td>';
                         r += '<td style="text-align:center;"><strong>' + (celdas[7] ? celdas[7].innerText.trim() : '-') + '</strong></td>';
                         r += '<td style="text-align:center;"><strong>' + (celdas[8] ? celdas[8].innerText.trim() : '-') + '</strong></td>';
+                        r += '<td style="text-align:left;"><small>' + (celdas[9] ? celdas[9].innerText.trim() : '-') + '</small></td>';
                         r += '</tr>';
                         filasHtml.push(r);
                     }
@@ -5283,8 +5313,9 @@ var especialistaRRHH = globalEspecialistaRRHH;
     
             theadHtml = '<thead><tr>';
             theadHtml += '<th style="text-align:center;">Exp.</th><th style="text-align:left;">Trabajador</th><th style="text-align:left;">Cargo</th><th style="text-align:left;">Área</th>';
-            theadHtml += '<th style="text-align:center;">Días<br>Acum.</th><th style="text-align:center;">Imp.<br>Acum.</th>';
-            theadHtml += '<th style="text-align:center;">Días<br>Disf.</th><th style="text-align:center;">Imp.<br>Disf.</th>';
+            theadHtml += '<th style="text-align:center;">Días<br>Acum.</th><th style="text-align:center;">Importe<br>Acum.</th>';
+            theadHtml += '<th style="text-align:center;">Días<br>Disf.</th><th style="text-align:center;">Importe<br>Disf.</th>';
+            theadHtml += '<th style="text-align:center;">Días<br>Liquid.</th><th style="text-align:center;">Importe<br>Liquid.</th>';
             theadHtml += '<th style="text-align:center;">Días<br>Ajuste</th>';
             theadHtml += '<th style="text-align:center;">Saldo<br>Inicial</th><th style="text-align:center;">Saldo al<br>Cierre</th>';
             theadHtml += '</tr></thead>';
@@ -5300,7 +5331,7 @@ var especialistaRRHH = globalEspecialistaRRHH;
                         r += '<td style="text-align:left;">' + (celdas[3] ? celdas[3].innerText.trim() : '') + '</td>';
                         r += '<td style="text-align:left;">' + (celdas[4] ? celdas[4].innerText.trim() : '') + '</td>';
                         r += '<td style="text-align:left;">' + (celdas[5] ? celdas[5].innerText.trim() : '') + '</td>';
-                        for (var k = 6; k <= 12; k++) {
+                        for (var k = 6; k <= 14; k++) {
                             r += '<td style="text-align:center;">' + (celdas[k] ? celdas[k].innerText.trim() : '-') + '</td>';
                         }
                         r += '</tr>';
@@ -5318,7 +5349,7 @@ var especialistaRRHH = globalEspecialistaRRHH;
             if (footCols.length > 0) {
                 var totalsRow = '<tr class="total-row">';
                 totalsRow += '<td colspan="4" style="text-align:center;"><strong>TOTALES GENERALES:</strong></td>';
-                for (var k2 = 2; k2 <= 8; k2++) {
+                for (var k2 = 2; k2 <= 10; k2++) {
                     totalsRow += '<td style="text-align:center;"><strong>' + (footCols[k2] ? $(footCols[k2]).text().trim() : '0') + '</strong></td>';
                 }
                 totalsRow += '</tr>';
@@ -5420,10 +5451,10 @@ function paginarImpresion(doc, cfg) {
     if (!tbody) return;
     var rows = Array.prototype.slice.call(tbody.children);
 
-    var leafThs = tableEl.querySelectorAll('thead tr:last-child th');
+    var refCells = (rows[0] ? rows[0].children : null) || tableEl.querySelectorAll('thead tr:last-child th');
     var widths = [], totalW = 0;
-    Array.prototype.forEach.call(leafThs, function (th) {
-        var w = th.offsetWidth || 0;
+    Array.prototype.forEach.call(refCells, function (cell) {
+        var w = cell.offsetWidth || 0;
         widths.push(w);
         totalW += w;
     });
@@ -5503,6 +5534,26 @@ function paginarImpresion(doc, cfg) {
     lastRows.reverse();
     pagesIdx.push(lastRows);
 
+    // Balancear: si la primera página quedó con pocas filas (resto del reparto
+    // desde el final), pasar filas de la segunda página hasta igualar ambas.
+    if (pagesIdx.length > 1) {
+        var capPrimera = budgetPx - (headerH + theadH);
+        var hPrimera = 0, hSegunda = 0;
+        pagesIdx[0].forEach(function (idx) { hPrimera += rowHs[idx]; });
+        pagesIdx[1].forEach(function (idx) { hSegunda += rowHs[idx]; });
+        var p2 = pagesIdx[1];
+        while (p2.length > 1) {
+            var idxSig = p2[0];
+            var hRow = rowHs[idxSig];
+            if (hPrimera + hRow > capPrimera) break;
+            if (hPrimera + hRow > hSegunda - hRow) break;
+            pagesIdx[0].push(idxSig);
+            hPrimera += hRow;
+            hSegunda -= hRow;
+            p2.shift();
+        }
+    }
+
     body.innerHTML = '';
     var total = pagesIdx.length;
     for (var p = 0; p < total; p++) {
@@ -5511,6 +5562,10 @@ function paginarImpresion(doc, cfg) {
         sheet.className = 'page-sheet' + (isLast ? ' last' : '');
         if (headerEl) sheet.appendChild(headerEl.cloneNode(true));
         var tbl = doc.createElement('table');
+        tbl.className = 'pg-sheet-table';
+        tbl.style.tableLayout = 'fixed';
+        tbl.style.width = '100%';
+        if (colgroup) tbl.appendChild(colgroup.cloneNode(true));
         if (thead) tbl.appendChild(thead.cloneNode(true));
         var tb = doc.createElement('tbody');
         pagesIdx[p].forEach(function (idx) { tb.appendChild(rows[idx].cloneNode(true)); });
@@ -5521,6 +5576,98 @@ function paginarImpresion(doc, cfg) {
         sheet.appendChild(makeFooterPrint(doc, p + 1, total, cfg));
         body.appendChild(sheet);
     }
+
+    // Ajuste final: medir cada hoja ya renderizada y mover filas si alguna
+    // sobrepasa el pie de página (evita que la última fila invada el footer).
+    function tablaPrincipal(sh) {
+        var tbls = sh.querySelectorAll('table');
+        for (var t = 0; t < tbls.length; t++) {
+            if (tbls[t].querySelector('thead')) return tbls[t];
+        }
+        return null;
+    }
+    function cuerpoPrincipal(sh) {
+        var t = tablaPrincipal(sh);
+        return t ? t.querySelector('tbody') : null;
+    }
+    function hojaExcede(sh) {
+        var foot = sh.querySelector('.print-footer');
+        if (!foot) return false;
+        var tbp = cuerpoPrincipal(sh);
+        var el = (tbp && tbp.children.length > 0) ? tbp.lastElementChild : null;
+        var sig = cfg.sigSel ? sh.querySelector(cfg.sigSel) : null;
+        if (sig) el = sig;
+        else {
+            var tp = tablaPrincipal(sh);
+            var tf = tp ? tp.querySelector('tfoot') : null;
+            if (tf) el = tf;
+        }
+        if (!el) return false;
+        var fr = foot.getBoundingClientRect();
+        var er = el.getBoundingClientRect();
+        return er.bottom > (fr.top - 1.5);
+    }
+    function crearHojaNueva(srcSheet, esUltima) {
+        var ns = doc.createElement('div');
+        ns.className = 'page-sheet' + (esUltima ? ' last' : '');
+        var hdr = cfg.headerSel ? srcSheet.querySelector(cfg.headerSel) : null;
+        if (hdr) ns.appendChild(hdr.cloneNode(true));
+        var srcTbl = tablaPrincipal(srcSheet);
+        var nt = doc.createElement('table');
+        nt.className = 'pg-sheet-table';
+        nt.style.tableLayout = 'fixed';
+        nt.style.width = '100%';
+        if (srcTbl) {
+            var cg = srcTbl.querySelector('colgroup');
+            if (cg) nt.appendChild(cg.cloneNode(true));
+            var thd = srcTbl.querySelector('thead');
+            if (thd) nt.appendChild(thd.cloneNode(true));
+        }
+        nt.appendChild(doc.createElement('tbody'));
+        ns.appendChild(nt);
+        if (esUltima) {
+            var tf = srcTbl ? srcTbl.querySelector('tfoot') : null;
+            if (tf) nt.appendChild(tf.cloneNode(true));
+            var sig = cfg.sigSel ? srcSheet.querySelector(cfg.sigSel) : null;
+            if (sig) ns.appendChild(sig.cloneNode(true));
+        }
+        return ns;
+    }
+    var hojas = Array.prototype.slice.call(body.querySelectorAll('.page-sheet'));
+    var guard = 0;
+    for (var si = 0; si < hojas.length && guard < 500; si++) {
+        var sh = hojas[si];
+        var tries = 0;
+        while (hojaExcede(sh) && tries < 500) {
+            var tbCur = cuerpoPrincipal(sh);
+            if (!tbCur || tbCur.children.length <= 1) break;
+            if (sh.classList.contains('last')) {
+                var nueva = crearHojaNueva(sh, true);
+                sh.classList.remove('last');
+                var tpOld = tablaPrincipal(sh);
+                var tfOld = tpOld ? tpOld.querySelector('tfoot') : null;
+                if (tfOld) tfOld.parentNode.removeChild(tfOld);
+                var sigOld = cfg.sigSel ? sh.querySelector(cfg.sigSel) : null;
+                if (sigOld) sigOld.parentNode.removeChild(sigOld);
+                cuerpoPrincipal(nueva).appendChild(tbCur.lastElementChild);
+                sh.parentNode.insertBefore(nueva, sh.nextSibling);
+                hojas.splice(si + 1, 0, nueva);
+            } else {
+                var sigSh = hojas[si + 1];
+                if (!sigSh) break;
+                var tbNext = cuerpoPrincipal(sigSh);
+                if (!tbNext) break;
+                tbNext.insertBefore(tbCur.lastElementChild, tbNext.firstChild);
+            }
+            tries++; guard++;
+        }
+    }
+    var hojasFinal = body.querySelectorAll('.page-sheet');
+    var totalFinal = hojasFinal.length;
+    Array.prototype.forEach.call(hojasFinal, function (hf, idx) {
+        var f = hf.querySelector('.print-footer');
+        if (f && f.children.length > 1) f.children[1].textContent = 'Página ' + (idx + 1) + ' de ' + totalFinal;
+    });
 }
 
 /* ============================================================

@@ -10197,7 +10197,8 @@ backdrop: 'rgba(0,0,0,0.6)'
         var MESES_SN = ['', 'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
         var anio = parseInt($('#sinCuentaAnio').val(), 10);
         var estado = $('#sinCuentaEstado').val() || '';
-        var mesPrevio = parseInt($('#sinCuentaMes').val(), 10) || 0;
+        var mesPrevio = parseInt($('#sinCuentaMes').val(), 10);
+        if (isNaN(mesPrevio)) mesPrevio = -1;
         var $sel = $('#sinCuentaMes');
         if (!anio) { if (typeof done === 'function') done(); return; }
         $sel.prop('disabled', true);
@@ -10210,7 +10211,7 @@ backdrop: 'rgba(0,0,0,0.6)'
             if (!meses.length) {
                 $sel.html('<option value="">(Sin datos)</option>');
             } else {
-                var html = '', mesEncontrado = false;
+                var html = '<option value="0"' + (mesPrevio === 0 ? ' selected' : '') + '>Año (todo el año)</option>', mesEncontrado = false;
                 meses.forEach(function(m) {
                     var v = parseInt(m, 10);
                     if (v === mesPrevio) mesEncontrado = true;
@@ -10219,7 +10220,9 @@ backdrop: 'rgba(0,0,0,0.6)'
                 $sel.html(html);
                 // Si el mes previo no tiene datos (no quedó selected), selecciona el último mes
                 // de la lista (el más reciente con valores) en lugar del primero.
-                if (mesEncontrado) {
+                if (mesPrevio === 0) {
+                    $sel.val('0');
+                } else if (mesEncontrado) {
                     $sel.val(String(mesPrevio));
                 } else {
                     $sel.val(String(parseInt(meses[meses.length - 1], 10)));
@@ -10234,7 +10237,8 @@ backdrop: 'rgba(0,0,0,0.6)'
 
     function periodoSinCuentaActual() {
         var anio = $('#sinCuentaAnio').val() || new Date().getFullYear();
-        var mes = $('#sinCuentaMes').val() || '01';
+        var mes = $('#sinCuentaMes').val();
+        if (mes === '' || mes === null || mes === undefined || String(mes) === '0') return String(anio);
         return anio + '-' + String(mes).padStart(2, '0');
     }
 

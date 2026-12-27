@@ -46,7 +46,9 @@ if (file_exists($ruta_logo)) {
 // PARÁMETROS DEL FILTRO (Año/Mes reales de BD)
 // ============================================
 $anio = isset($_GET['anio']) ? (int)$_GET['anio'] : 0;
-$mes  = isset($_GET['mes'])  ? (int)$_GET['mes']  : 0;
+$mes_param = isset($_GET['mes']) ? trim((string)$_GET['mes']) : '';
+$es_anual = ($mes_param === '0' || strtoupper($mes_param) === 'ANUAL');
+$mes  = $es_anual ? 0 : (int)$mes_param;
 
 // Años y meses reales existentes en la tabla nominas (para el filtro)
 $stmt_per = $pdo->query(
@@ -70,12 +72,22 @@ if (!isset($assp_meses_por_anio[$anio])) {
 }
 $assp_meses_anio = array_keys($assp_meses_por_anio[$anio]);
 sort($assp_meses_anio);
-if (!in_array($mes, $assp_meses_anio)) {
+if (!$es_anual && !in_array($mes, $assp_meses_anio)) {
     $mes = $assp_meses_anio[count($assp_meses_anio) - 1];
 }
-$periodo = sprintf('%04d-%02d', $anio, $mes);
-$periodo_desde = "$periodo-01";
-$periodo_hasta = date('Y-m-t', strtotime($periodo_desde));
+if ($es_anual) {
+    $periodo = sprintf('%04d', $anio);
+    $periodo_desde = "$anio-01-01";
+    $periodo_hasta = "$anio-12-31";
+    $nombre_mes_actual = 'Todo el año';
+    $periodo_label = 'Año ' . $anio;
+} else {
+    $periodo = sprintf('%04d-%02d', $anio, $mes);
+    $periodo_desde = "$periodo-01";
+    $periodo_hasta = date('Y-m-t', strtotime($periodo_desde));
+    $nombre_mes_actual = nombreMesEspanol($mes);
+    $periodo_label = $nombre_mes_actual . ' / ' . $anio;
+}
 $assp_json_meses_por_anio = json_encode($assp_meses_por_anio);
 
 // Tasas de aporte patronal (Resolución 15/2026 MTSS - PDL)
@@ -111,21 +123,38 @@ $orden_tipos = ['automatica', 'extraordinaria', 'vacaciones', 'ajuste', 'bono'];
 
 try {
     // Traer todos los registros del período
-    $stmt = $pdo->prepare("
-        SELECT 
-            n.tipo_nomina,
-            n.total_salario_devengado,
-            n.importe_neto,
-            COALESCE(n.contribucion_especial, 0) AS contribucion_especial,
-            COALESCE(n.ingresos_personales, 0) AS ingresos_personales,
-            COALESCE(n.descuentos, 0) AS descuentos,
-            COALESCE(n.otras_deducciones, 0) AS otras_deducciones
-        FROM nominas n
-        WHERE n.periodo_desde = ?
-          AND n.periodo_hasta = ?
-          AND n.estado != 'borrador'
-    ");
-    $stmt->execute([$periodo_desde, $periodo_hasta]);
+    if ($es_anual) {
+        $stmt = $pdo->prepare("
+            SELECT
+                n.tipo_nomina,
+                n.total_salario_devengado,
+                n.importe_neto,
+                COALESCE(n.contribucion_especial, 0) AS contribucion_especial,
+                COALESCE(n.ingresos_personales, 0) AS ingresos_personales,
+                COALESCE(n.descuentos, 0) AS descuentos,
+                COALESCE(n.otras_deducciones, 0) AS otras_deducciones
+            FROM nominas n
+            WHERE YEAR(n.periodo_desde) = ?
+              AND n.estado != 'borrador'
+        ");
+        $stmt->execute([$anio]);
+    } else {
+        $stmt = $pdo->prepare("
+            SELECT
+                n.tipo_nomina,
+                n.total_salario_devengado,
+                n.importe_neto,
+                COALESCE(n.contribucion_especial, 0) AS contribucion_especial,
+                COALESCE(n.ingresos_personales, 0) AS ingresos_personales,
+                COALESCE(n.descuentos, 0) AS descuentos,
+                COALESCE(n.otras_deducciones, 0) AS otras_deducciones
+            FROM nominas n
+            WHERE n.periodo_desde = ?
+              AND n.periodo_hasta = ?
+              AND n.estado != 'borrador'
+        ");
+        $stmt->execute([$periodo_desde, $periodo_hasta]);
+    }
     $filas = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
     // Acumular por tipo
@@ -193,8 +222,6 @@ try {
 
 // Años y meses reales existentes en la tabla nominas (para el filtro)
 $assp_meses_por_anio = [];
-
-$nombre_mes_actual = nombreMesEspanol($mes);
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -553,6 +580,7 @@ $nombre_mes_actual = nombreMesEspanol($mes);
                         <?php endforeach; ?>
                     </select>
                     <select id="asspMes" class="form-select form-select-sm" title="Mes a consultar">
+                        <option value="0" <?php echo $es_anual ? 'selected' : ''; ?>>AÑO (TODO EL AÑO)</option>
                         <?php foreach ($assp_meses_anio as $m_opt): ?>
                             <option value="<?php echo str_pad($m_opt, 2, '0', STR_PAD_LEFT); ?>" <?php echo ($m_opt == $mes ? 'selected' : ''); ?>><?php echo nombreMesEspanol($m_opt); ?></option>
                         <?php endforeach; ?>
@@ -645,7 +673,7 @@ $nombre_mes_actual = nombreMesEspanol($mes);
                 </h5>
                 <p class="mb-0" style="color: rgba(255,255,255,0.5); font-size:0.78rem; margin-top:0.25rem;">
                     <i class="fas fa-calendar-check me-1"></i>
-                    Período: <strong style="color:#34d399;"><?php echo htmlspecialchars($nombre_mes_actual . ' / ' . $anio); ?></strong>
+                    Período: <strong style="color:#34d399;"><?php echo htmlspecialchars($periodo_label); ?></strong>
                     &nbsp;·&nbsp; <?php echo htmlspecialchars($config_empresa['nombre_empresa']); ?>
                 </p>
             </div>
@@ -773,7 +801,7 @@ const ASSP_DATA = {
     usuario:        <?php echo json_encode($_SESSION['user_nombre'] ?? $_SESSION['usuario_nombre'] ?? 'Usuario'); ?>,
     especialistaNominas: <?php echo json_encode($config_empresa['especialista_nominas'] ?? ''); ?>,
     periodo:        <?php echo json_encode($periodo); ?>,
-    periodo_label:  <?php echo json_encode($nombre_mes_actual . ' / ' . $anio); ?>,
+    periodo_label:  <?php echo json_encode($periodo_label); ?>,
     desglose:       <?php echo json_encode(array_values($desglose), JSON_UNESCAPED_UNICODE); ?>,
     totales:        <?php echo json_encode($totales); ?>,
     tasas: {
@@ -797,6 +825,11 @@ function asspActualizarMeses() {
     const meses = ASSP_MESES_POR_ANIO[anioSel] || {};
     mesEl.innerHTML = '';
     const nombres = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+    const optAnual = document.createElement('option');
+    optAnual.value = '0';
+    optAnual.textContent = 'AÑO (TODO EL AÑO)';
+    if (previo === 0) optAnual.selected = true;
+    mesEl.appendChild(optAnual);
     Object.keys(meses).map(Number).sort((a, b) => a - b).forEach(function (m) {
         const opt = document.createElement('option');
         opt.value = String(m).padStart(2, '0');
@@ -897,7 +930,7 @@ document.getElementById('btnExportarExcel')?.addEventListener('click', function 
     wb.creator = ASSP_DATA.empresa || 'TransNuBeT';
     wb.created = new Date();
     const periodoPartes = String(ASSP_DATA.periodo).split('-');
-    const nombreHoja = 'ASSP-' + (periodoPartes[1] || '') + '-' + (periodoPartes[0] || '');
+    const nombreHoja = periodoPartes.length > 1 ? ('ASSP-' + periodoPartes[1] + '-' + periodoPartes[0]) : ('ASSP-ANUAL-' + periodoPartes[0]);
     const ws = wb.addWorksheet(nombreHoja, {
         pageSetup: { orientation: 'landscape', fitToPage: true, paperSize: 1, margins: { left: 0.5, right: 0.5, top: 0.6, bottom: 0.6, header: 0.3, footer: 0.3 } },
         properties: { tabColor: { argb: 'FF004B87' } }
