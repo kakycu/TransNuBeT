@@ -49,6 +49,7 @@ require_once '../includes/funciones.php';
 require_once '../config/migraciones.php';
 
 asegurarConvenioExtra($pdo);
+asegurarLiquidacionTotalVacaciones($pdo);
 
 // Control de acceso por rol
 if (!permiso_puede('nominas', 'ver')) {
@@ -855,6 +856,19 @@ if (isset($_POST['actualizar_nomina'])) {
             $importe_vac_edit = roundExcel($dias_vac_edit * ($salario_mensual_edit / $dias_mensuales_db), 2);
             $importe_vac_adicional_edit = ($no_acum_edit == 1) ? $importe_vac_edit : 0;
             $monto = roundExcel($importe_laboral_edit + $importe_vac_adicional_edit, 2);
+        } else {
+            // Los ajustes por liquidación de fracciones no tienen horas (horas = 0) y sus días
+            // quedan fijados en vacaciones_acumuladas_mes al generar el borrador. Al editar
+            // otros campos (monto, descripción, retenciones) hay que conservar esos días; si no,
+            // al contabilizar el ajuste ya no se descontaría el submayor de vacaciones.
+            $stmt_liq_edit = $pdo->prepare("SELECT COALESCE(vacaciones_acumuladas_mes, 0) AS dias
+                                            FROM nominas
+                                            WHERE id = ? AND tipo_nomina = 'ajuste'");
+            $stmt_liq_edit->execute([$id]);
+            $dias_vac_edit = floatval($stmt_liq_edit->fetchColumn());
+            if ($dias_vac_edit > 0) {
+                $importe_vac_edit = $monto;
+            }
         }
         
         if ($monto <= 0) {
@@ -888,18 +902,30 @@ if (isset($_POST['actualizar_nomina'])) {
         echo json_encode(['success' => $result, 'neto_maximo' => $neto_antes_descuentos]);
         
     } elseif ($tipo == 'vacaciones') {
-        $dias = floatval($_POST['dias_vacaciones'] ?? 1);
-        $dias = roundExcel($dias * 2) / 2;
-        if ($dias < 1) $dias = 1; 
+        $liquidar_todo = !empty($_POST['liquidar_todo']) && in_array((string)$_POST['liquidar_todo'], ['1', 'true', 'on', 'si'], true);
         
-        $stmt_trabajador = $pdo->prepare("SELECT t.vacaciones_acumuladas, t.nombre_completo FROM nominas n JOIN trabajadores t ON n.trabajador_id = t.id WHERE n.id = ?");
+        $stmt_trabajador = $pdo->prepare("SELECT n.trabajador_id, t.vacaciones_acumuladas, t.nombre_completo FROM nominas n JOIN trabajadores t ON n.trabajador_id = t.id WHERE n.id = ?");
         $stmt_trabajador->execute([$id]);
         $datos = $stmt_trabajador->fetch();
         $dias_disponibles = floatval($datos['vacaciones_acumuladas'] ?? 0);
         
-        if ($dias > $dias_disponibles) {
-            echo json_encode(['success' => false, 'error' => 'No se pueden asignar más días de los disponibles. Días disponibles: ' . $dias_disponibles]);
-            exit;
+        if ($liquidar_todo) {
+            // Liquidación total: saldo exacto del submayor (2 decimales), sin
+            // redondeo a múltiplos de 0.5 ni mínimo forzado de 1 día.
+            if ($dias_disponibles <= 0.004) {
+                echo json_encode(['success' => false, 'error' => 'El trabajador no tiene saldo de vacaciones para liquidar.']);
+                exit;
+            }
+            $dias = round($dias_disponibles, 2);
+        } else {
+            $dias = floatval($_POST['dias_vacaciones'] ?? 1);
+            $dias = roundExcel($dias * 2) / 2;
+            if ($dias < 1) $dias = 1;
+            
+            if ($dias > $dias_disponibles + 0.005) {
+                echo json_encode(['success' => false, 'error' => 'No se pueden asignar más días de los disponibles. Días disponibles: ' . $dias_disponibles]);
+                exit;
+            }
         }
         
         $stmt = $pdo->prepare("SELECT e.salario_mensual FROM nominas n JOIN trabajadores t ON n.trabajador_id = t.id JOIN escalas_salariales e ON t.escala_salarial_id = e.id WHERE n.id = ?");
@@ -926,12 +952,15 @@ if (isset($_POST['actualizar_nomina'])) {
         $neto = roundExcel($neto_antes_descuentos - $descuentos_vac, 2);
         $total_deducciones_vac = roundExcel($contribucion + $impuesto + $descuentos_vac, 2);
         
-        $update = $pdo->prepare("UPDATE nominas SET dias_vacaciones_tomados=?, importe_vacaciones=?, total_salario_devengado=?, contribucion_especial=?, ingresos_personales=?, descuentos=?, importe_neto=?, total_deducciones=? WHERE id=?");
-        $result = $update->execute([$dias, $importe, $importe, $contribucion, $impuesto, $descuentos_vac, $neto, $total_deducciones_vac, $id]);
+        $update = $pdo->prepare("UPDATE nominas SET dias_vacaciones_tomados=?, importe_vacaciones=?, total_salario_devengado=?, contribucion_especial=?, ingresos_personales=?, descuentos=?, importe_neto=?, total_deducciones=?, liquidacion_total=? WHERE id=?");
+        $result = $update->execute([$dias, $importe, $importe, $contribucion, $impuesto, $descuentos_vac, $neto, $total_deducciones_vac, $liquidar_todo ? 1 : 0, $id]);
         if ($result) {
-            logAction('actualizar_nomina_borrador', 'nominas', 'Actualización de vacaciones en nómina en borrador (ID ' . $id . ')', ['nomina_id' => (int)$id, 'tipo_nomina' => $tipo, 'dias' => $dias, 'importe' => $importe, 'importe_neto' => $neto], null, 'success', null, $_SESSION['auth_provider'] ?? 'local');
+            logAction('actualizar_nomina_borrador', 'nominas', 'Actualización de vacaciones en nómina en borrador (ID ' . $id . ')', ['nomina_id' => (int)$id, 'tipo_nomina' => $tipo, 'dias' => $dias, 'importe' => $importe, 'importe_neto' => $neto, 'liquidacion_total' => $liquidar_todo ? 1 : 0], null, 'success', null, $_SESSION['auth_provider'] ?? 'local');
+            if ($liquidar_todo) {
+                logAction('liquidar_vacaciones_total', 'nominas', 'Liquidación total de saldo de vacaciones', ['nomina_id' => (int)$id, 'trabajador_id' => (int)($datos['trabajador_id'] ?? 0), 'dias' => $dias], null, 'success', null, $_SESSION['auth_provider'] ?? 'local');
+            }
         }
-        echo json_encode(['success' => $result, 'neto_maximo' => $neto_antes_descuentos]);
+        echo json_encode(['success' => $result, 'neto_maximo' => $neto_antes_descuentos, 'liquidacion_total' => $liquidar_todo ? 1 : 0]);
     }
     exit;
 }
@@ -3085,25 +3114,17 @@ if (isset($_POST['generar_nomina_ajuste']) && isset($_POST['confirmar_ajuste']))
         if ($modo_ajuste == 'liquidacion') {
             // Liquidación final de vacaciones: se fija el saldo TOTAL a liquidar del trabajador.
             // El saldo NO se descuenta ni se escribe en el submayor hasta contabilizar la nómina,
-            // por lo que para que la regeneración sea determinista se leen los días que este mismo
-            // borrador ya tenía fijados (guardados en la propia nómina, no en el submayor) y se
-            // devuelven al saldo virtual antes de recalcular.
-            $stmt_frac = $pdo->prepare("SELECT COALESCE(n.vacaciones_acumuladas_mes, 0)
-                                        FROM nominas n
-                                        WHERE n.trabajador_id = ?
-                                          AND n.tipo_nomina = 'ajuste'
-                                          AND n.periodo_desde = ? AND n.periodo_hasta = ?
-                                          AND n.estado = 'borrador'");
-            $stmt_frac->execute([$trabajador_id, $periodo_desde, $periodo_hasta]);
-            $dias_ya_fijados_borrador = floatval($stmt_frac->fetchColumn());
-            $dias_vac_calc = roundExcel($vac_acumuladas_aj + $dias_ya_fijados_borrador, 2);
+            // por lo que trabajadores.vacaciones_acumuladas ya contiene los días vigentes del
+            // trabajador (no se deben sumar los días del borrador existente, o se duplicarían).
+            $dias_vac_calc = roundExcel($vac_acumuladas_aj, 2);
             $importe_vac_calc = roundExcel($dias_vac_calc * ($salario_mensual_aj / $dias_laborables), 2);
             $monto_nuevo = roundExcel($importe_vac_calc, 2);
         }
         if ($monto_nuevo <= 0) continue;
         
         // 1. Verificar si ya existe un ajuste BORRADOR para este trabajador en el mismo período
-        $stmt_check = $pdo->prepare("SELECT id, pago_resultado, descripcion, horas_laboradas, vacaciones_acumuladas_mes 
+        $stmt_check = $pdo->prepare("SELECT id, pago_resultado, descripcion, horas_laboradas, vacaciones_acumuladas_mes,
+                                            importe_salario_laboral, importe_vacaciones_acumulado_mes
                                      FROM nominas 
                                      WHERE trabajador_id = ? 
                                      AND periodo_desde = ? 
@@ -3142,6 +3163,12 @@ if (isset($_POST['generar_nomina_ajuste']) && isset($_POST['confirmar_ajuste']))
                 $importe_laboral_store = $existente['importe_salario_laboral'] ?? 0;
                 $dias_vac_store = $existente['vacaciones_acumuladas_mes'] ?? 0;
                 $importe_vac_store = $existente['importe_vacaciones_acumulado_mes'] ?? 0;
+            } elseif (floatval($existente['vacaciones_acumuladas_mes'] ?? 0) > 0) {
+                // El ajuste existente es una liquidación de fracciones (horas = 0 y días > 0).
+                // Conservar sus días e importe de vacaciones para que al contabilizar siga
+                // descontando el submayor; el monto directo se suma encima.
+                $dias_vac_store = floatval($existente['vacaciones_acumuladas_mes']);
+                $importe_vac_store = floatval($existente['importe_vacaciones_acumulado_mes'] ?? 0);
             }
             
             // Recalcular impuestos sobre el total acumulado
@@ -3251,6 +3278,7 @@ if (isset($_POST['agregar_vacaciones'])) {
     if (!$puede_crear_nomina) { header('Location: nominas.php?periodo=' . urlencode($periodo) . '&error=sin_permiso_crear'); exit; }
     $trabajadores_ids = $_POST['trabajador_id'] ?? [];
     $dias_por_trabajador = $_POST['dias_vacaciones'] ?? [];
+    $liquidar_todo_post = $_POST['liquidar_todo'] ?? [];
     $tipo = 'vacaciones';
     $tipo_descuento_vac = $_POST['tipo_descuento_vacaciones'] ?? 'total_rangos';
     $tasa_contribucion = getTasaContribucion($pdo);
@@ -3258,19 +3286,23 @@ if (isset($_POST['agregar_vacaciones'])) {
     $agregados = 0;
     $rechazados = 0;
     $errores = [];
+    $liquidados_log = [];
     
     foreach ($trabajadores_ids as $index => $trabajador_id) {
         $trabajador_id = intval($trabajador_id);
-        $dias_a_pagar = floatval($dias_por_trabajador[$index] ?? 0);
-        if ($dias_a_pagar <= 0) {
+        $es_liquidacion_total = !empty($liquidar_todo_post[$index]) && (int)$liquidar_todo_post[$index] === 1;
+        $dias_a_pagar = round(floatval($dias_por_trabajador[$index] ?? 0), 2);
+        if (!$es_liquidacion_total && $dias_a_pagar <= 0) {
             $rechazados++;
             $errores[] = "Días inválidos para trabajador ID $trabajador_id";
             continue;
         }
         
-        $stmt_check_dias = $pdo->prepare("SELECT COALESCE(vacaciones_acumuladas, 0) as dias_acumulados FROM trabajadores WHERE id = ?");
+        $stmt_check_dias = $pdo->prepare("SELECT COALESCE(vacaciones_acumuladas, 0) as dias_acumulados, nombre_completo FROM trabajadores WHERE id = ?");
         $stmt_check_dias->execute([$trabajador_id]);
-        $dias_acumulados = floatval($stmt_check_dias->fetchColumn());
+        $row_trab = $stmt_check_dias->fetch(PDO::FETCH_ASSOC);
+        $dias_acumulados = floatval($row_trab['dias_acumulados'] ?? 0);
+        $nombre = $row_trab['nombre_completo'] ?? ('ID ' . $trabajador_id);
         
         $stmt_existentes = $pdo->prepare("SELECT COALESCE(SUM(dias_vacaciones_tomados), 0) as total_dias 
                                           FROM nominas 
@@ -3282,15 +3314,23 @@ if (isset($_POST['agregar_vacaciones'])) {
         $stmt_existentes->execute([$trabajador_id, $periodo_desde, $periodo_hasta]);
         $dias_ya_tomados = floatval($stmt_existentes->fetchColumn());
         
-        $dias_totales = $dias_ya_tomados + $dias_a_pagar;
-        
-        if ($dias_acumulados < $dias_totales) {
-            $stmt_nombre = $pdo->prepare("SELECT nombre_completo FROM trabajadores WHERE id = ?");
-            $stmt_nombre->execute([$trabajador_id]);
-            $nombre = $stmt_nombre->fetchColumn();
-            $errores[] = "$nombre: No tiene suficientes días. Disponibles: $dias_acumulados, Ya tomados: $dias_ya_tomados, Solicitados: $dias_a_pagar";
-            $rechazados++;
-            continue;
+        if ($es_liquidacion_total) {
+            // Liquidar todo el saldo: se toman exactamente los días disponibles
+            // del submayor (2 decimales), sin redondear a 0.5 ni forzar mínimo de 1.
+            if ($dias_acumulados <= 0.004) {
+                $errores[] = "$nombre: No tiene saldo de vacaciones para liquidar.";
+                $rechazados++;
+                continue;
+            }
+            $dias_a_pagar = round($dias_acumulados, 2);
+            $dias_totales = $dias_a_pagar;
+        } else {
+            $dias_totales = round($dias_ya_tomados + $dias_a_pagar, 2);
+            if ($dias_acumulados + 0.005 < $dias_totales) {
+                $errores[] = "$nombre: No tiene suficientes días. Disponibles: $dias_acumulados, Ya tomados: $dias_ya_tomados, Solicitados: $dias_a_pagar";
+                $rechazados++;
+                continue;
+            }
         }
         
         $stmt_check = $pdo->prepare("SELECT id, dias_vacaciones_tomados, importe_vacaciones 
@@ -3320,6 +3360,7 @@ if (isset($_POST['agregar_vacaciones'])) {
             $impuesto = calcularTotalImpuesto($importe, $rangos_impuesto);
         }
         $neto = roundExcel($importe - ($contribucion + $impuesto), 2);
+        $flag_liquidacion = $es_liquidacion_total ? 1 : 0;
         
         if ($existente) {
             $update = $pdo->prepare("UPDATE nominas 
@@ -3330,25 +3371,33 @@ if (isset($_POST['agregar_vacaciones'])) {
                                           ingresos_personales = ?,
                                           importe_neto = ?,
                                           total_deducciones = ?,
-                                          tipo_descuento = ?
+                                          tipo_descuento = ?,
+                                          liquidacion_total = ?
                                       WHERE id = ?");
-            $update->execute([$dias_totales, $importe, $importe, $contribucion, $impuesto, $neto, roundExcel($contribucion + $impuesto, 2), $tipo_descuento_vac, $existente['id']]);
+            $update->execute([$dias_totales, $importe, $importe, $contribucion, $impuesto, $neto, roundExcel($contribucion + $impuesto, 2), $tipo_descuento_vac, $flag_liquidacion, $existente['id']]);
             $agregados++;
         } else {
             $insert = $pdo->prepare("INSERT INTO nominas 
                                       (trabajador_id, periodo_desde, periodo_hasta, 
                                        dias_vacaciones_tomados, importe_vacaciones, 
                                        total_salario_devengado, contribucion_especial, 
-                                       ingresos_personales, importe_neto, total_deducciones, tipo_nomina, estado, tipo_descuento) 
-                                      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)");
+                                       ingresos_personales, importe_neto, total_deducciones, tipo_nomina, estado, tipo_descuento, liquidacion_total) 
+                                      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
             $insert->execute([$trabajador_id, $periodo_desde, $periodo_hasta, 
-                             $dias_a_pagar, $importe, $importe, $contribucion, $impuesto, $neto, roundExcel($contribucion + $impuesto, 2), $tipo, 'borrador', $tipo_descuento_vac]);
+                             $dias_a_pagar, $importe, $importe, $contribucion, $impuesto, $neto, roundExcel($contribucion + $impuesto, 2), $tipo, 'borrador', $tipo_descuento_vac, $flag_liquidacion]);
             $agregados++;
+        }
+        
+        if ($es_liquidacion_total) {
+            $liquidados_log[] = ['trabajador_id' => $trabajador_id, 'dias' => round($dias_a_pagar, 2)];
         }
     }
     
     if ($agregados > 0) {
-        logAction('agregar_vacaciones_nomina', 'nominas', 'Agregado de vacaciones a nómina', ['periodo' => $periodo_desde . '-' . $periodo_hasta, 'trabajadores' => $agregados], null, 'success', null, $_SESSION['auth_provider'] ?? 'local');
+        logAction('agregar_vacaciones_nomina', 'nominas', 'Agregado de vacaciones a nómina', ['periodo' => $periodo_desde . '-' . $periodo_hasta, 'trabajadores' => $agregados, 'liquidaciones_totales' => count($liquidados_log)], null, 'success', null, $_SESSION['auth_provider'] ?? 'local');
+        if (!empty($liquidados_log)) {
+            logAction('liquidar_vacaciones_total', 'nominas', 'Liquidación total de saldo de vacaciones', ['periodo' => $periodo_desde . '-' . $periodo_hasta, 'liquidados' => $liquidados_log], null, 'success', null, $_SESSION['auth_provider'] ?? 'local');
+        }
         $url = "Location: nominas.php?periodo=$periodo&tipo=$tipo&msg=vacaciones_added&count=" . $agregados;
         if (!empty($errores)) {
             $url .= "&errores=" . urlencode(implode('; ', $errores));
@@ -3425,6 +3474,31 @@ if (isset($_POST['contabilizar_nomina'])) {
     if ($check->fetchColumn() == 0) {
         header("Location: nominas.php?periodo=$periodo&tipo=$tipo_contabilizar&error=no_nomina");
         exit;
+    }
+
+    // 1.3 VALIDACIÓN DE LIQUIDACIONES DE VACACIONES SIN DÍAS
+    // Una liquidación (ajuste con horas = 0) debe tener días > 0. Si el importe está fijado
+    // pero los días quedaron en cero (p. ej. por ediciones corruptas previas), se bloquea la
+    // contabilización para no pagar vacaciones sin descontar el saldo del submayor.
+    if ($tipo_contabilizar == 'ajuste') {
+        $stmt_liq_sin_dias = $pdo->prepare("
+            SELECT n.id, t.nombre_completo
+            FROM nominas n
+            JOIN trabajadores t ON t.id = n.trabajador_id
+            WHERE n.periodo_desde = ? AND n.periodo_hasta = ? AND n.tipo_nomina = 'ajuste'
+              AND n.estado = 'borrador' AND n.numero_nomina IS NULL
+              AND COALESCE(n.horas_laboradas, 0) = 0
+              AND COALESCE(n.vacaciones_acumuladas_mes, 0) <= 0
+              AND COALESCE(n.importe_vacaciones_acumulado_mes, 0) > 0
+            ORDER BY n.id
+        ");
+        $stmt_liq_sin_dias->execute([$periodo_desde, $periodo_hasta]);
+        $liq_sin_dias = $stmt_liq_sin_dias->fetchAll(PDO::FETCH_ASSOC);
+        if (!empty($liq_sin_dias)) {
+            $_SESSION['liquidacion_sin_dias_errores'] = $liq_sin_dias;
+            header("Location: nominas.php?periodo=$periodo&tipo=$tipo_contabilizar&error=liquidacion_sin_dias&filas=" . count($liq_sin_dias));
+            exit;
+        }
     }
     
     // 1.4 REVISIÓN DE NOCTURNIDADES PRE-CONTABILIZACIÓN
@@ -3713,7 +3787,7 @@ if (isset($_POST['contabilizar_nomina'])) {
             // LÓGICA ESPECÍFICA POR TIPO DE NÓMINA (VACACIONES)
             // =========================================================
             if ($tipo_contabilizar == 'vacaciones') {
-                $stmt = $pdo->prepare("SELECT n.id, n.trabajador_id, n.dias_vacaciones_tomados, n.importe_vacaciones
+                $stmt = $pdo->prepare("SELECT n.id, n.trabajador_id, n.dias_vacaciones_tomados, n.importe_vacaciones, n.liquidacion_total
                                        FROM nominas n 
                                        WHERE n.periodo_desde = ? 
                                        AND n.periodo_hasta = ? 
@@ -3723,34 +3797,46 @@ if (isset($_POST['contabilizar_nomina'])) {
                 $vacaciones_pendientes = $stmt->fetchAll();
                 
                 $errores_vacaciones = [];
+                $tol_saldo = 0.005;
                 
                 foreach ($vacaciones_pendientes as $vac) {
-                    $stmt_check = $pdo->prepare("SELECT COALESCE(vacaciones_acumuladas, 0) as dias_actuales 
+                    $es_liquidacion_total = ((int)($vac['liquidacion_total'] ?? 0) === 1);
+                    $stmt_check = $pdo->prepare("SELECT COALESCE(vacaciones_acumuladas, 0) as dias_actuales, nombre_completo 
                                                  FROM trabajadores WHERE id = ?");
                     $stmt_check->execute([$vac['trabajador_id']]);
-                    $dias_actuales = floatval($stmt_check->fetchColumn());
-                    $dias_a_restar = floatval($vac['dias_vacaciones_tomados']);
+                    $row_trab = $stmt_check->fetch(PDO::FETCH_ASSOC);
+                    $dias_actuales = round(floatval($row_trab['dias_actuales'] ?? 0), 2);
+                    $nombre = $row_trab['nombre_completo'] ?? ('ID ' . $vac['trabajador_id']);
+                    $dias_a_restar = round(floatval($vac['dias_vacaciones_tomados']), 2);
                     
-                    if ($dias_actuales < $dias_a_restar) {
-                        $stmt_nombre = $pdo->prepare("SELECT nombre_completo FROM trabajadores WHERE id = ?");
-                        $stmt_nombre->execute([$vac['trabajador_id']]);
-                        $nombre = $stmt_nombre->fetchColumn();
-                        $errores_vacaciones[] = "$nombre: No tiene suficientes días para disfrutar. Disponibles: $dias_actuales, Solicitados: $dias_a_restar";
-                        $pdo->prepare("UPDATE nominas SET estado = 'error' WHERE id = ?")->execute([$vac['id']]);
-                    } else {
-                        $dias_restantes = $dias_actuales - $dias_a_restar;
-                        $update = $pdo->prepare("UPDATE trabajadores 
-                                                  SET vacaciones_acumuladas = vacaciones_acumuladas - ? 
-                                                  WHERE id = ?");
-                        $update->execute([$dias_a_restar, $vac['trabajador_id']]);
-                        $update_nomina = $pdo->prepare("UPDATE nominas 
-                                                        SET dias_restantes = ? 
-                                                        WHERE id = ?");
+                    if ($es_liquidacion_total) {
+                        // La liquidación total debe dejar el saldo exactamente en 0.00.
+                        // Si el saldo cambió desde que se creó el borrador (otro pago,
+                        // una nueva acumulación, etc.), se bloquea para no pagar de más
+                        // ni dejar residuos.
+                        if (abs($dias_actuales - $dias_a_restar) > $tol_saldo) {
+                            if ($dias_actuales + $tol_saldo < $dias_a_restar) {
+                                $errores_vacaciones[] = "$nombre: No tiene saldo suficiente para la liquidación total. Saldo actual: "
+                                    . number_format($dias_actuales, 2, '.', '') . ", días en la nómina: "
+                                    . number_format($dias_a_restar, 2, '.', '') . ". Otro pago pudo consumir el saldo; actualice la fila.";
+                            } else {
+                                $errores_vacaciones[] = "$nombre: El saldo de vacaciones cambió después de crear la liquidación total (saldo actual: "
+                                    . number_format($dias_actuales, 2, '.', '') . ", días en la nómina: "
+                                    . number_format($dias_a_restar, 2, '.', '') . "). Actualice la fila para liquidar el saldo vigente.";
+                            }
+                            $pdo->prepare("UPDATE nominas SET estado = 'error' WHERE id = ?")->execute([$vac['id']]);
+                            continue;
+                        }
+                        
+                        $dias_restantes = 0.0;
+                        // Se fija el saldo en 0.00 exacto (no por resta flotante).
+                        $pdo->prepare("UPDATE trabajadores SET vacaciones_acumuladas = 0 WHERE id = ?")->execute([$vac['trabajador_id']]);
+                        $update_nomina = $pdo->prepare("UPDATE nominas SET dias_restantes = ? WHERE id = ?");
                         $update_nomina->execute([$dias_restantes, $vac['id']]);
                         
-                        // REGISTRAR EN SUBMAYOR DE VACACIONES - DISFRUTE
+                        // REGISTRAR EN SUBMAYOR DE VACACIONES - LIQUIDACIÓN TOTAL
                         $stmt_check_submayor = $pdo->prepare("SELECT COUNT(*) FROM submayor_vacaciones 
-                                                              WHERE nomina_id = ? AND tipo_movimiento = 'disfrute'");
+                                                              WHERE nomina_id = ? AND tipo_movimiento IN ('disfrute','liquidac')");
                         $stmt_check_submayor->execute([$vac['id']]);
                         $ya_registrado = $stmt_check_submayor->fetchColumn();
                         
@@ -3758,11 +3844,52 @@ if (isset($_POST['contabilizar_nomina'])) {
                             $stmt_submayor = $pdo->prepare("INSERT INTO submayor_vacaciones 
                                 (trabajador_id, periodo_desde, periodo_hasta, tipo_movimiento, dias, importe, 
                                  nomina_id, tipo_nomina, referencia, usuario_registro, observaciones) 
-                                VALUES (?, ?, ?, 'disfrute', ?, ?, ?, ?, ?, ?, ?)");
+                                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
                             $stmt_submayor->execute([
                                 $vac['trabajador_id'],
                                 $periodo_desde,
                                 $periodo_hasta,
+                                'liquidac',
+                                $dias_a_restar,
+                                floatval($vac['importe_vacaciones']),
+                                $vac['id'],
+                                'vacaciones',
+                                "Liquidación total - Período: " . date('m/Y', strtotime($periodo_desde)),
+                                $user_nombre_completo,
+                                "Liquidación total del saldo: {$dias_a_restar} días de vacaciones. Saldo restante: 0.00 días"
+                            ]);
+                        }
+                    } elseif ($dias_actuales + $tol_saldo < $dias_a_restar) {
+                        $errores_vacaciones[] = "$nombre: No tiene suficientes días para disfrutar. Disponibles: $dias_actuales, Solicitados: $dias_a_restar";
+                        $pdo->prepare("UPDATE nominas SET estado = 'error' WHERE id = ?")->execute([$vac['id']]);
+                    } else {
+                        $dias_restantes = round($dias_actuales - $dias_a_restar, 2);
+                        if ($dias_restantes < 0) $dias_restantes = 0.0;
+                        $update = $pdo->prepare("UPDATE trabajadores 
+                                                  SET vacaciones_acumuladas = ? 
+                                                  WHERE id = ?");
+                        $update->execute([$dias_restantes, $vac['trabajador_id']]);
+                        $update_nomina = $pdo->prepare("UPDATE nominas 
+                                                        SET dias_restantes = ? 
+                                                        WHERE id = ?");
+                        $update_nomina->execute([$dias_restantes, $vac['id']]);
+                        
+                        // REGISTRAR EN SUBMAYOR DE VACACIONES - DISFRUTE
+                        $stmt_check_submayor = $pdo->prepare("SELECT COUNT(*) FROM submayor_vacaciones 
+                                                              WHERE nomina_id = ? AND tipo_movimiento IN ('disfrute','liquidac')");
+                        $stmt_check_submayor->execute([$vac['id']]);
+                        $ya_registrado = $stmt_check_submayor->fetchColumn();
+                        
+                        if (!$ya_registrado) {
+                            $stmt_submayor = $pdo->prepare("INSERT INTO submayor_vacaciones 
+                                (trabajador_id, periodo_desde, periodo_hasta, tipo_movimiento, dias, importe, 
+                                 nomina_id, tipo_nomina, referencia, usuario_registro, observaciones) 
+                                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+                            $stmt_submayor->execute([
+                                $vac['trabajador_id'],
+                                $periodo_desde,
+                                $periodo_hasta,
+                                'disfrute',
                                 $dias_a_restar,
                                 floatval($vac['importe_vacaciones']),
                                 $vac['id'],
@@ -4025,10 +4152,10 @@ if (isset($_POST['revertir_nomina'])) {
         }
 
         if ($tipo_revertir == 'vacaciones') {
-            // Devolver los días de disfrute a cada trabajador
+            // Devolver los días de disfrute o de liquidación total a cada trabajador
             foreach ($nominas_revertir as $nomina_r) {
                 $dias_disfrutados = null;
-                $stmt_sv = $pdo->prepare("SELECT dias FROM submayor_vacaciones WHERE nomina_id = ? AND tipo_movimiento = 'disfrute' LIMIT 1");
+                $stmt_sv = $pdo->prepare("SELECT dias FROM submayor_vacaciones WHERE nomina_id = ? AND tipo_movimiento IN ('disfrute','liquidac') LIMIT 1");
                 $stmt_sv->execute([$nomina_r['id']]);
                 $fila_sv = $stmt_sv->fetch();
                 if ($fila_sv) {
@@ -6489,6 +6616,27 @@ html[data-theme="light"] .select2-results__option[aria-selected="true"] { backgr
                     Corrija las nocturnidades en la captura (si el trabajador solo hace un turno, deje 0 en la otra franja) y vuelva a contabilizar.
                 </small>
             </div>
+            <?php elseif ($_GET['error'] == 'liquidacion_sin_dias'): ?>
+            <div class="alert alert-danger bg-danger bg-opacity-25 border-danger text-white">
+                <i class="fas fa-ban me-2"></i>
+                <strong>La nómina NO fue contabilizada:</strong> hay
+                <strong><?php echo intval($_GET['filas'] ?? 0); ?></strong> liquidación(es) de vacaciones sin días a liquidar
+                (el importe está fijado pero los días quedaron en cero). Si se contabilizara, se pagaría la liquidación
+                sin descontar el saldo del submayor de vacaciones.
+                <button type="button" class="btn-close" style="float:right;" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+                <?php $lista_liq_sin_dias = $_SESSION['liquidacion_sin_dias_errores'] ?? []; unset($_SESSION['liquidacion_sin_dias_errores']); ?>
+                <?php if (!empty($lista_liq_sin_dias)): ?>
+                <ul class="mt-2 mb-0 text-start" style="max-height:14rem; overflow-y:auto; padding-left:1.25rem;">
+                    <?php foreach ($lista_liq_sin_dias as $fila_liq_sin_dias): ?>
+                    <li><strong><?php echo htmlspecialchars($fila_liq_sin_dias['nombre_completo']); ?></strong>
+                        (ID <?php echo intval($fila_liq_sin_dias['id']); ?>)</li>
+                    <?php endforeach; ?>
+                </ul>
+                <?php endif; ?>
+                <small class="d-block w-100 mt-1" style="opacity:.85;">
+                    Elimine el borrador y vuelva a generar la liquidación de fracciones para recalcular los días.
+                </small>
+            </div>
             <?php elseif ($_GET['error'] == 'todos_duplicados'): ?>
             <div class="alert alert-danger bg-danger bg-opacity-25 border-danger text-white"><i class="fas fa-exclamation-triangle me-2"></i> Todos los seleccionados ya tienen nómina automática.<button type="button" class="btn-close" style="float:right;" data-bs-dismiss="alert" aria-label="Cerrar"></button></div>
             <?php elseif ($_GET['error'] == 'cuadre_pendiente'): ?>
@@ -7149,6 +7297,7 @@ data-escala-descripcion="<?php
     data-dias-ya-tomados="<?php echo $n['dias_vacaciones_tomados'] ?? 0; ?>"
     data-vacaciones-acumuladas-mes="<?php echo $n['vacaciones_acumuladas_mes'] ?? 0; ?>"
     data-importe-vacaciones-mes="<?php echo $n['importe_vacaciones_acumulado_mes'] ?? 0; ?>"
+    data-liquidacion-total="<?php echo !empty($n['liquidacion_total']) ? 1 : 0; ?>"
     data-tiene-cuenta="<?php echo $tiene_cuenta ? 'si' : 'no'; ?>"
     data-tipo-descuento="<?php echo htmlspecialchars($tipo_descuento_n); ?>"
     data-usar-convenio="<?php echo (int)($n['usar_convenio'] ?? 0); ?>"
@@ -7260,12 +7409,26 @@ data-escala-descripcion="<?php
         <td class="text-end col-valor-hora salario-hora-real">$<?php echo number_format($n['salario_hora_ordinaria'] ?? 0, 2); ?></td>
         <td class="text-center col-horas">
             <?php if (!$contabilizada): ?>
-                <input type="text" class="edit-input edit-dias" value="<?php echo number_format($n['dias_vacaciones_tomados'] ?? 0, 2); ?>">
-            <?php else: echo number_format($n['dias_vacaciones_tomados'] ?? 0, 2); endif; ?>
+                <input type="text" class="edit-input edit-dias" value="<?php echo number_format($n['dias_vacaciones_tomados'] ?? 0, 2); ?>"<?php echo !empty($n['liquidacion_total']) ? ' readonly' : ''; ?>>
+                <label class="d-inline-flex align-items-center gap-1 small mt-1 mb-0" style="cursor:pointer; white-space:nowrap;" title="Liquidar todo el saldo del submayor de vacaciones (se registra como liquidación)">
+                    <input type="checkbox" class="edit-liquidar-todo" <?php echo !empty($n['liquidacion_total']) ? 'checked' : ''; ?>>
+                    <span>Liq. total</span>
+                </label>
+            <?php else: ?>
+                <?php echo number_format($n['dias_vacaciones_tomados'] ?? 0, 2); ?>
+                <?php if (!empty($n['liquidacion_total'])): ?>
+                    <span class="badge bg-warning text-dark ms-1" title="Liquidación total del saldo del submayor de vacaciones">Liq. total</span>
+                <?php endif; ?>
+            <?php endif; ?>
         </td>
         <td class="text-center col-horas dias-restantes">
             <?php 
-            $dias_restantes = ($contabilizada && isset($n['dias_restantes'])) ? floatval($n['dias_restantes']) : max(0, ($n['dias_acumulados'] ?? 0) - ($n['dias_vacaciones_tomados'] ?? 0));
+            if (!empty($n['liquidacion_total'])) {
+                // Liquidación total: el saldo queda en 0.00 al contabilizar
+                $dias_restantes = 0.0;
+            } else {
+                $dias_restantes = ($contabilizada && isset($n['dias_restantes'])) ? floatval($n['dias_restantes']) : max(0, ($n['dias_acumulados'] ?? 0) - ($n['dias_vacaciones_tomados'] ?? 0));
+            }
             $color_clase = ($dias_restantes <= 0) ? 'text-danger' : (($dias_restantes <= 5) ? 'text-warning' : 'text-success');
             echo '<span class="' . $color_clase . ' fw-bold">' . number_format($dias_restantes, 2) . '</span>';
             ?>
@@ -7279,7 +7442,7 @@ data-escala-descripcion="<?php
             <?php else: echo "$" . number_format($n['pago_resultado'] ?? 0, 2); endif; ?>
             <?php if (floatval($n['horas_laboradas'] ?? 0) > 0): ?>
                 <span class="badge bg-info text-dark ms-1" title="Nómina por horas trabajadas (acumula vacaciones)"><?php echo number_format($n['horas_laboradas'], 2); ?> h</span>
-            <?php elseif ($n['estado'] == 'contabilizado' && floatval($n['horas_laboradas'] ?? 0) == 0 && floatval($n['vacaciones_acumuladas_mes'] ?? 0) > 0): ?>
+            <?php elseif (floatval($n['horas_laboradas'] ?? 0) == 0 && floatval($n['vacaciones_acumuladas_mes'] ?? 0) > 0): ?>
                 <span class="badge bg-warning text-dark ms-1" title="Liquidación: días a liquidar del submayor de vacaciones"><?php echo number_format($n['vacaciones_acumuladas_mes'], 2); ?>d</span>
             <?php endif; ?>
         </td>
@@ -8656,6 +8819,14 @@ if ($existe_nomina) {
                 <input type="hidden" name="tipo_descuento_vacaciones" id="tipoDescuentoVac" value="total_rangos">
                 
                 <div class="modal-body">
+                    <div id="avisoLiquidacionDiciembreVac" class="alert alert-warning d-none align-items-start gap-2" style="background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.4); color: #fbbf24; border-radius: 0.75rem; padding: 0.625rem 0.875rem; font-size: 0.8rem;">
+                        <i class="fas fa-calendar-check mt-1"></i>
+                        <div>
+                            <strong>Cierre de año:</strong> al pasar de un año a otro no debe quedar saldo en el submayor de vacaciones salvo excepciones manuales.
+                            Marque <em>&laquo;Liquidar todo el saldo&raquo;</em> en los trabajadores que deban quedar en 0.00 días.
+                            <span class="d-block text-white-50 mt-1">La casilla no se marca sola; usted decide en cada caso.</span>
+                        </div>
+                    </div>
                     <div class="mb-3">
                         <label class="form-label"><i class="fas fa-filter me-1"></i> Filtrar por rango de días disponibles</label>
                         <div class="rango-dias-selector">
@@ -8698,7 +8869,15 @@ if ($existe_nomina) {
                             <div class="worker-list-container" id="workerList"></div>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label"><i class="fas fa-user-clock me-1"></i> Trabajadores seleccionados</label>
+                            <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+                                <label class="form-label mb-0"><i class="fas fa-user-clock me-1"></i> Trabajadores seleccionados</label>
+                                <div class="form-check form-switch mb-0" title="Marca a todos los trabajadores seleccionados para liquidar todo su saldo de vacaciones (se registra como liquidación y deja el submayor en 0.00)">
+                                    <input class="form-check-input" type="checkbox" role="switch" id="checkLiquidarTodosVac">
+                                    <label class="form-check-label small" for="checkLiquidarTodosVac" style="color:#fbbf24; cursor:pointer;">
+                                        <i class="fas fa-bolt me-1"></i>Liquidar todo a los seleccionados
+                                    </label>
+                                </div>
+                            </div>
                             <div id="selectedWorkersList" class="selected-workers-container" style="min-height:12.5rem;">
                                 <em class="text-white-50"><i class="fas fa-users me-1"></i>Seleccione trabajadores de la lista izquierda</em>
                             </div>
@@ -8707,6 +8886,8 @@ if ($existe_nomina) {
                                 <div class="info-row"><span>Trabajadores:</span><span id="previewCount">0</span></div>
                                 <div class="info-row"><span>Total Días:</span><span id="previewTotalDias">0</span></div>
                                 <div class="info-row"><span>Total Devengado:</span><span class="info-value-success" id="previewTotalDevengado">$0.00</span></div>
+                                <div class="info-row"><span><i class="fas fa-bolt me-1"></i>Liquidan todo el saldo:</span><span id="previewLiquidados">0</span></div>
+                                <div class="info-row"><span><i class="fas fa-piggy-bank me-1"></i>Saldos que se conservan:</span><span id="previewSaldosConservados">0.00 días</span></div>
                             </div>
                         </div>
                     </div>

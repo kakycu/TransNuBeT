@@ -177,6 +177,29 @@ function asegurarConvenioExtra($pdo) {
     } catch (PDOException $e) {}
 }
 
+/**
+ * Asegura la marca de liquidación total del saldo de vacaciones en `nominas`.
+ *
+ * `liquidacion_total = 1` indica que la fila de nómina de vacaciones liquida
+ * todo el saldo disponible del trabajador en el submayor (aunque no esté de
+ * baja): al contabilizar se registra un movimiento `liquidac` y el saldo queda
+ * exactamente en 0.00 días.
+ */
+function asegurarLiquidacionTotalVacaciones($pdo) {
+    try {
+        $existe = $pdo->query("SELECT COUNT(*) FROM information_schema.COLUMNS
+                               WHERE TABLE_SCHEMA = DATABASE()
+                                 AND TABLE_NAME = 'nominas'
+                                 AND COLUMN_NAME = 'liquidacion_total'")->fetchColumn();
+        if ((int)$existe < 1) {
+            $pdo->exec("ALTER TABLE nominas
+                        ADD COLUMN liquidacion_total TINYINT(1) NOT NULL DEFAULT 0 AFTER dias_restantes");
+        }
+    } catch (PDOException $e) {
+        error_log('[migraciones] no se pudo asegurar nominas.liquidacion_total: ' . $e->getMessage());
+    }
+}
+
 function asegurarParamsMail($pdo) {
     $params = [
         'mail_activo'     => 'texto',

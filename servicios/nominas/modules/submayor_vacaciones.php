@@ -1443,7 +1443,7 @@ try {
         FROM nominas n
         JOIN trabajadores t ON t.id = n.trabajador_id AND t.no_acumular_vacaciones = 0
         LEFT JOIN submayor_vacaciones sm ON sm.nomina_id = n.id AND sm.tipo_movimiento = 'acumulacion'
-        LEFT JOIN submayor_vacaciones sd ON sd.nomina_id = n.id AND sd.tipo_movimiento = 'disfrute'
+        LEFT JOIN submayor_vacaciones sd ON sd.nomina_id = n.id AND sd.tipo_movimiento IN ('disfrute','liquidac')
         WHERE n.estado = 'contabilizado'
           AND n.tipo_nomina IN ('automatica','ajuste','vacaciones')
         GROUP BY n.trabajador_id

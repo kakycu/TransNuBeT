@@ -26,6 +26,7 @@ if (!permiso_puede('cierres', 'ver')) {
 // La tabla debe existir aunque el usuario entre por otra vía que no pase por login.php.
 asegurarTablaCierresPeriodo($pdo);
 asegurarPeriodoNominasEnCurso($pdo);
+asegurarLiquidacionTotalVacaciones($pdo);
 
 // ==========================================
 // CAPACIDADES DEL ROL
@@ -130,6 +131,8 @@ if ($accion !== '') {
                 'automatica'  => array_keys(mesesConNominaTipo($pdo, $anio)),
                 'cierre'      => $cierre,
                 'en_curso'    => periodoNominasEnCurso($pdo),
+                // Advertencia informativa: trabajadores con saldo en vacaciones. No bloquea el cierre.
+                'saldos_vacaciones' => $check['saldos_vacaciones'] ?? ['total_trabajadores' => 0, 'total_dias' => 0, 'trabajadores' => []],
             ]);
         }
 
@@ -164,9 +167,16 @@ if ($accion !== '') {
             $res = registrarCierreAnioNominas($pdo, $anio, $usuarioAuditoria, $nota);
 
             if (!empty($res['success'])) {
+                $saldoVacLog = $res['saldos_vacaciones'] ?? ['total_trabajadores' => 0, 'total_dias' => 0];
                 logAction('cerrar_periodo_nomina', 'cierres',
                     'Cierre del año ' . $anio,
-                    ['anio' => $anio, 'estadisticas' => $res['estadisticas'], 'sin_datos' => $res['sin_datos']],
+                    [
+                        'anio' => $anio,
+                        'estadisticas' => $res['estadisticas'],
+                        'sin_datos' => $res['sin_datos'],
+                        'vacaciones_con_saldo' => (int)($saldoVacLog['total_trabajadores'] ?? 0),
+                        'vacaciones_dias_pendientes' => (float)($saldoVacLog['total_dias'] ?? 0),
+                    ],
                     $usuarioActualId);
 
                 $res['meses'] = mesesDelAnioConEstado($pdo, $anio);
@@ -538,6 +548,11 @@ $pageTitle = 'Cierres de nómina';
                     <div class="cierre-alerta" id="alertaAnio" hidden>
                         <i class="fas fa-circle-info"></i>
                         <span id="alertaAnioTexto"></span>
+                    </div>
+
+                    <div class="cierre-alerta es-advertencia" id="alertaSaldosVacacionesAnio" hidden>
+                        <i class="fas fa-umbrella-beach"></i>
+                        <div id="alertaSaldosVacacionesTexto" style="flex:1;"></div>
                     </div>
 
                     <ul class="cierre-lista-anio" id="listaMesesAnio"></ul>

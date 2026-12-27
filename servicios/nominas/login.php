@@ -647,6 +647,7 @@ if ((isset($_GET['action']) || isset($_GET['ajax'])) && $db_ok) {
             asegurarTarifasNocturnidad($pdo);
             asegurarRecargosExtra($pdo);
             asegurarConvenioExtra($pdo);
+            asegurarLiquidacionTotalVacaciones($pdo);
 
             $email = trim($_POST['email'] ?? '');
             $no_ci = trim($_POST['no_ci'] ?? '');
@@ -1132,6 +1133,7 @@ if ((isset($_GET['action']) || isset($_GET['ajax'])) && $db_ok) {
             asegurarTarifasNocturnidad($pdo);
             asegurarRecargosExtra($pdo);
             asegurarConvenioExtra($pdo);
+            asegurarLiquidacionTotalVacaciones($pdo);
 
             $token = trim($_POST['token'] ?? '');
             $password = trim($_POST['password'] ?? '');
@@ -1333,6 +1335,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $db_ok) {
                     require_once 'config/migraciones.php';
                     asegurarTablaCierresPeriodo($pdo);
                     asegurarPeriodoNominasEnCurso($pdo);
+                    asegurarLiquidacionTotalVacaciones($pdo);
 
                     // ===== NUEVO: auditar login exitoso local =====
                     logAction(

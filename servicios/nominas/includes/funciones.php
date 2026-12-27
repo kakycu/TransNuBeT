@@ -2240,6 +2240,60 @@ if (!function_exists('mesesDelAnioConEstado')) {
     }
 }
 
+if (!function_exists('saldosVacacionesPendientesCierreAnio')) {
+    /**
+     * Trabajadores con saldo distinto de cero en el submayor de vacaciones al
+     * momento de verificar el cierre anual. Es solo informativo: el cierre no se
+     * bloquea, porque puede haber excepciones llevadas en papel.
+     *
+     * Se revisa el saldo de la ficha del trabajador y el del submayor; si alguno
+     * de los dos no es cero, el trabajador aparece en la advertencia.
+     * Se excluyen los trabajadores con no_acumular_vacaciones = 1: por diseño su
+     * acumulación se paga en efectivo y no genera movimientos en el submayor.
+     */
+    function saldosVacacionesPendientesCierreAnio($pdo, $anio = null) {
+        $trabajadores = [];
+        try {
+            $sql = "SELECT t.id, t.codigo, t.nombre_completo, t.activo,
+                           ROUND(COALESCE(t.vacaciones_acumuladas, 0), 2) AS saldo_ficha,
+                           ROUND(COALESCE((
+                               SELECT SUM(CASE WHEN s.tipo_movimiento IN ('disfrute', 'liquidac')
+                                               THEN -s.dias ELSE s.dias END)
+                                 FROM submayor_vacaciones s
+                                WHERE s.trabajador_id = t.id
+                           ), 0), 2) AS saldo_submayor
+                      FROM trabajadores t
+                     WHERE COALESCE(t.no_acumular_vacaciones, 0) = 0
+                    HAVING ABS(saldo_ficha) > 0.005 OR ABS(saldo_submayor) > 0.005
+                     ORDER BY t.activo DESC, t.nombre_completo ASC";
+            $stmt = $pdo->query($sql);
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $r) {
+                $trabajadores[] = [
+                    'id'             => (int)$r['id'],
+                    'codigo'         => $r['codigo'],
+                    'nombre'         => $r['nombre_completo'],
+                    'activo'         => (int)$r['activo'],
+                    'saldo'          => round((float)$r['saldo_ficha'], 2),
+                    'saldo_submayor' => round((float)$r['saldo_submayor'], 2),
+                ];
+            }
+        } catch (PDOException $e) {
+            error_log('[cierre anual] no se pudieron calcular saldos de vacaciones pendientes: ' . $e->getMessage());
+        }
+
+        $total_dias = 0.0;
+        foreach ($trabajadores as $t) {
+            $total_dias += (float)$t['saldo'];
+        }
+
+        return [
+            'total_trabajadores' => count($trabajadores),
+            'total_dias'         => round($total_dias, 2),
+            'trabajadores'       => $trabajadores,
+        ];
+    }
+}
+
 if (!function_exists('puedeCerrarAnioNominas')) {
     /**
      * Precondiciones del cierre anual.
@@ -2247,9 +2301,13 @@ if (!function_exists('puedeCerrarAnioNominas')) {
      * Se puede cerrar un ano sin datos en todos sus meses: los meses sin nominas
      * se registran automaticamente al cerrar el ano, para no obligar a crear
      * nominas ficticias. Lo que no se permite es dejar meses con datos abiertos.
+     *
+     * `saldos_vacaciones` viaja siempre en la respuesta como advertencia
+     * informativa: NO altera `puede_cerrar`.
      */
     function puedeCerrarAnioNominas($pdo, $anio) {
         $anio = (int)$anio;
+        $saldos_vacaciones = saldosVacacionesPendientesCierreAnio($pdo, $anio);
 
         $en_curso = periodoNominasEnCurso($pdo);
         if ($anio > $en_curso['anio']) {
@@ -2257,12 +2315,17 @@ if (!function_exists('puedeCerrarAnioNominas')) {
                 'puede_cerrar' => false,
                 'mensaje' => 'No se puede cerrar un año que aún no ha llegado. El periodo en curso es '
                              . etiquetaMesNominas($en_curso['mes']) . ' ' . $en_curso['anio'],
+                'saldos_vacaciones' => $saldos_vacaciones,
             ];
         }
 
         $existente = obtenerCierrePeriodoNominas($pdo, $anio, 0);
         if ($existente && $existente['estado'] === 'cerrado') {
-            return ['puede_cerrar' => false, 'mensaje' => 'Este año ya fue cerrado el ' . $existente['fecha_cierre']];
+            return [
+                'puede_cerrar' => false,
+                'mensaje' => 'Este año ya fue cerrado el ' . $existente['fecha_cierre'],
+                'saldos_vacaciones' => $saldos_vacaciones,
+            ];
         }
 
         // Los anios tambien se cierran en cadena: el anio anterior debe estar
@@ -2273,6 +2336,7 @@ if (!function_exists('puedeCerrarAnioNominas')) {
                 'puede_cerrar'  => false,
                 'mensaje'      => $previo['mensaje'],
                 'motivo_bloqueo' => $previo['motivo'],
+                'saldos_vacaciones' => $saldos_vacaciones,
             ];
         }
 
@@ -2306,6 +2370,7 @@ if (!function_exists('puedeCerrarAnioNominas')) {
                              . '. Contabilice o elimine esas nominas antes de cerrar el año.',
                 'motivo_bloqueo' => 'nominas_sin_contabilizar',
                 'sin_contabilizar' => $sin_contabilizar,
+                'saldos_vacaciones' => $saldos_vacaciones,
             ];
         }
 
@@ -2314,6 +2379,7 @@ if (!function_exists('puedeCerrarAnioNominas')) {
                 'puede_cerrar' => false,
                 'mensaje' => 'Faltan por cerrar meses con nominas: ' . implode(', ', $pendientes),
                 'pendientes' => $pendientes,
+                'saldos_vacaciones' => $saldos_vacaciones,
             ];
         }
 
@@ -2329,6 +2395,7 @@ if (!function_exists('puedeCerrarAnioNominas')) {
             'sin_datos'   => $sin_datos,
             'sin_datos_etiquetas' => $etiquetas_sin_datos,
             'meses'       => $meses,
+            'saldos_vacaciones' => $saldos_vacaciones,
         ];
     }
 }
@@ -2431,6 +2498,13 @@ if (!function_exists('registrarCierreAnioNominas')) {
             if (!empty($check['sin_datos'])) {
                 $nota = trim($observaciones . ' | Meses sin nominas: ' . implode(', ', $check['sin_datos_etiquetas']));
             }
+            // Advertencia informativa de vacaciones con saldo (no bloquea el cierre)
+            $saldos_vac_cierre = $check['saldos_vacaciones'] ?? ['total_trabajadores' => 0, 'total_dias' => 0, 'trabajadores' => []];
+            if (!empty($saldos_vac_cierre['total_trabajadores'])) {
+                $nota = trim($nota . ' | Vacaciones con saldo pendiente al cierre: '
+                    . (int)$saldos_vac_cierre['total_trabajadores'] . ' trabajador(es), '
+                    . number_format((float)$saldos_vac_cierre['total_dias'], 2, '.', '') . ' dias');
+            }
 
             $desglose = ['por_tipo' => array_values($desglosePorTipo), 'por_mes' => $desglosePorMes];
 
@@ -2478,6 +2552,7 @@ if (!function_exists('registrarCierreAnioNominas')) {
                 'estadisticas' => $totales,
                 'sin_datos'  => $check['sin_datos_etiquetas'],
                 'en_curso'   => $en_curso,
+                'saldos_vacaciones' => $saldos_vac_cierre,
             ];
         } catch (PDOException $e) {
             if ($pdo->inTransaction()) { $pdo->rollBack(); }

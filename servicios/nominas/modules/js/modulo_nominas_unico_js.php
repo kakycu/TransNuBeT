@@ -2024,6 +2024,10 @@ function mapRowToTrabajador($row) {
         horasVal = Math.roundExcel(diasParseados * (horasJornadaDiaria || 8), 2);
         // Días = Horas / Jornada diaria
         diasTomadosVal = Math.roundExcel(horasVal / (horasJornadaDiaria || 8), 2);
+    } else if (tipoNomina === 'ajuste') {
+        // En ajustes no existe columna .col-horas: las horas trabajadas (modo "por horas")
+        // vienen en data-horas-ajuste. En liquidación de fracciones vale 0.
+        horasVal = parseFloat($row.data('horas-ajuste') || 0) || 0;
     } else {
         horasVal = parseCell($row.find('.edit-horas')) || parseCell($row.find('.col-horas'));
     }
@@ -3945,6 +3949,31 @@ $('#tablaNominas').on('click', 'tbody tr', function(e) {
 
     $(document).on('change', '.edit-dias, #editDias, .dias-input', function() {
         var $input = $(this);
+
+        // Liquidación total de vacaciones: se respeta el saldo exacto (2 decimales),
+        // sin redondear a múltiplos de 0.5 ni forzar mínimo de 1 día.
+        var esLiqTotal = false;
+        if ($input.hasClass('dias-input')) {
+            var idLiq = parseInt($input.attr('data-id'), 10);
+            if (typeof selectedWorkers !== 'undefined' && Array.isArray(selectedWorkers)) {
+                var wLiq = selectedWorkers.find(x => parseInt(x.id, 10) === idLiq);
+                esLiqTotal = !!(wLiq && wLiq.liquidar_todo);
+            }
+        } else if ($input.is('#editDias')) {
+            esLiqTotal = $('#editLiquidarTodoVac').is(':checked');
+        } else {
+            var $filaLiq = $input.closest('tr');
+            esLiqTotal = $filaLiq.find('.edit-liquidar-todo').is(':checked') || $filaLiq.attr('data-liquidacion-total') === '1';
+        }
+
+        if (esLiqTotal) {
+            var valorLiqRaw = parseFloat($input.val()) || 0;
+            var valorLiq = Math.round(valorLiqRaw * 100) / 100;
+            $input.val(valorLiq.toFixed(2));
+            $input.trigger('input');
+            return;
+        }
+
         var valorRaw = parseFloat($input.val()) || 1;
         
         var valorRedondeado = Math.roundExcel(valorRaw * 2) / 2;
@@ -3955,6 +3984,38 @@ $('#tablaNominas').on('click', 'tbody tr', function(e) {
         
         $input.val(valorRedondeado);
         $input.trigger('input');
+    });
+
+    // Marcar/desmarcar "Liquidar todo" en una fila borrador de la nómina de vacaciones
+    $(document).on('change', '.edit-liquidar-todo', function() {
+        if (contabilizada) {
+            $(this).prop('checked', false);
+            return;
+        }
+        var $chk = $(this);
+        var fila = $chk.closest('tr');
+        var $dias = fila.find('.edit-dias');
+        if ($chk.is(':checked')) {
+            var acumLiq = parseFloat(fila.data('dias-acumulados')) || 0;
+            if (acumLiq <= 0.004) {
+                $chk.prop('checked', false);
+                Swal.fire({
+                    title: 'Sin saldo',
+                    text: 'El trabajador no tiene saldo de vacaciones para liquidar.',
+                    icon: 'warning',
+                    background: '#1a1a2e',
+                    color: '#ffffff',
+                    confirmButtonText: '<i class="fas fa-check me-2"></i>Aceptar'
+                });
+                return;
+            }
+            fila.attr('data-liquidacion-total', '1');
+            $dias.prop('readonly', true).val((Math.round(acumLiq * 100) / 100).toFixed(2));
+        } else {
+            fila.attr('data-liquidacion-total', '0');
+            $dias.prop('readonly', false).attr('title', '');
+        }
+        recalcularFilaVacaciones(fila);
     });
 
 // ==========================================
@@ -4754,6 +4815,15 @@ function cargarModalEdicion($row) {
             dias = parseFloat($row.find('.col-horas').first().text().replace(/,/g, '')) || 0;
         }
         var diasAcumulados = $row.data('dias-acumulados') || 0;
+        var liqTotalVac = $row.attr('data-liquidacion-total') === '1' || $row.find('.edit-liquidar-todo').is(':checked');
+        if (liqTotalVac && !esContabilizada) {
+            // En liquidación total de un borrador los días quedan fijados al saldo exacto del submayor.
+            // En una fila ya contabilizada el saldo actual es 0: se conservan los días tomados guardados.
+            dias = Math.round((parseFloat(diasAcumulados) || 0) * 100) / 100;
+        }
+        var diasRestantesVac = parseFloat($row.find('.dias-restantes').first().text().replace(/,/g, '')) || 0;
+        var importeVacRow = parseCell($row.find('.total-devengado').first());
+        var netoVacRow = parseCell($row.find('.neto').first());
         var $descInput = $row.find('.edit-descuentos');
         var descuentos = 0;
         if ($descInput.length) {
@@ -4761,18 +4831,30 @@ function cargarModalEdicion($row) {
         } else {
             descuentos = parseFloat($row.find('.col-otros-descuentos').text().replace(/[^\d.-]/g, '')) || 0;
         }
-        originalValues = { dias: dias, descuentos: descuentos };
+        originalValues = { dias: dias, descuentos: descuentos, liquidarTodo: liqTotalVac };
         html += '<div class="row">';
         html += '<div class="col-md-6 mb-3"><label class="form-label"><i class="fas fa-umbrella-beach me-1"></i>Días a tomar</label>';
-        html += '<input type="number" step="0.5" class="form-control edit-field" id="editDias" value="' + dias.toFixed(2) + '" max="' + diasAcumulados + '" ' + isReadOnlyAttr + '>';
-        html += '<small class="text-info d-block mt-1">Días acumulados disponibles: <span id="disponiblesDisplay">' + diasAcumulados + '</span></small></div>';
+        html += '<input type="number" step="' + ((liqTotalVac || esContabilizada) ? '0.01' : '0.5') + '" class="form-control edit-field" id="editDias" value="' + dias.toFixed(2) + '" max="' + (esContabilizada ? dias.toFixed(2) : diasAcumulados) + '" ' + isReadOnlyAttr + ((liqTotalVac || esContabilizada) ? ' readonly' : '') + '>';
+        if (esContabilizada) {
+            html += '<small class="text-info d-block mt-1">Días tomados: <span id="disponiblesDisplay">' + dias.toFixed(2) + '</span> &middot; Días restantes: ' + diasRestantesVac.toFixed(2) + '</small>';
+            if (liqTotalVac) {
+                html += '<div class="mt-2"><span class="badge bg-warning text-dark"><i class="fas fa-bolt me-1"></i>Liquidación total</span>';
+                html += '<small class="text-white-50 d-block mt-1">Se registró como <strong>liquidación</strong> y el saldo del submayor quedó en 0.00 días.</small></div>';
+            }
+        } else {
+            html += '<small class="text-info d-block mt-1">Días acumulados disponibles: <span id="disponiblesDisplay">' + diasAcumulados + '</span></small>';
+            html += '<div class="form-check mt-2"><input class="form-check-input" type="checkbox" id="editLiquidarTodoVac" ' + (liqTotalVac ? 'checked' : '') + '>';
+            html += '<label class="form-check-label" for="editLiquidarTodoVac" style="color:#fbbf24; font-size:0.8rem; cursor:pointer;"><i class="fas fa-bolt me-1"></i>Liquidar todo el saldo (' + (parseFloat(diasAcumulados) || 0).toFixed(2) + ' días)</label>';
+            html += '<small class="text-white-50 d-block">Al contabilizar se registra como <strong>liquidación</strong> y el saldo del submayor queda en 0.00 días.</small></div>';
+        }
+        html += '</div>';
         html += '<div class="col-md-6 mb-3"><label class="form-label"><i class="fas fa-minus-circle me-1 text-danger"></i>Retenciones (Descuentos)</label>';
         html += '<input type="number" step="0.01" min="0" class="form-control edit-field" id="editDescuentos" value="' + descuentos.toFixed(2) + '" ' + isReadOnlyAttr + '>';
         html += '<small class="text-white-50">Se restan del neto a pagar (además de CESS e impuesto)</small></div>';
         html += '</div>';
         html += '<div class="card mt-3 bg-dark text-success" style="border-color: rgba(255,255,255,0.05);"><div class="card-body"><h6 class="card-title" style="font-size:0.85rem;">Previsualización</h6>';
-        html += '<div class="row text-center mt-2"><div class="col-6"><small class="text-white-50">Importe vacaciones</small><h5 id="previewDevengado" class="text-info mt-1">$0.00</h5></div>';
-        html += '<div class="col-6"><small class="text-white-50">Neto a Pagar</small><h5 id="previewNeto" class="text-success mt-1">$0.00</h5></div></div></div></div>';
+        html += '<div class="row text-center mt-2"><div class="col-6"><small class="text-white-50">Importe vacaciones</small><h5 id="previewDevengado" class="text-info mt-1">$' + (esContabilizada ? importeVacRow : 0).toFixed(2) + '</h5></div>';
+        html += '<div class="col-6"><small class="text-white-50">Neto a Pagar</small><h5 id="previewNeto" class="text-success mt-1">$' + (esContabilizada ? netoVacRow : 0).toFixed(2) + '</h5></div></div></div></div>';
         
     } else if (tipo === 'ajuste') {
         var $montoInput = $row.find('.edit-bono');
@@ -4791,11 +4873,28 @@ function cargarModalEdicion($row) {
         
         var horasAjuste = parseFloat($row.data('horas-ajuste') || 0);
         var esModoHorasAjuste = horasAjuste > 0;
-        
-        originalValues = { monto: montoVal, otrosPagos: otrosPagosVal, descuentos: descuentos, descripcion: descripcion, horas: horasAjuste };
+        var vacAcumMes = parseNumber($row.data('vacaciones-acumuladas-mes')) || 0;
+        var importeVacMes = parseNumber($row.data('importe-vacaciones-mes')) || 0;
+        var esLiquidacionAjuste = !esModoHorasAjuste && vacAcumMes > 0;
+
+        originalValues = { monto: montoVal, otrosPagos: otrosPagosVal, descuentos: descuentos, descripcion: descripcion, horas: horasAjuste, diasLiquidacion: vacAcumMes };
 
         html += `
             <div class="row">
+                ${esLiquidacionAjuste ? `
+                <div class="col-md-12 mb-3">
+                    <div class="p-3 rounded" style="background: rgba(245,158,11,0.10); border: 0.0625rem solid rgba(245,158,11,0.35);">
+                        <div class="small text-warning fw-bold"><i class="fas fa-sun me-1"></i>Liquidación de fracciones del submayor de vacaciones</div>
+                        <div class="small text-white-50 mt-1">
+                            Días a liquidar (fijados del submayor): <span class="text-warning fw-bold" id="editDiasLiquidacion">${vacAcumMes.toFixed(2)}</span> d
+                            · Importe acumulado: <span class="text-info fw-bold">$${importeVacMes.toFixed(2)}</span>
+                        </div>
+                        <div class="small text-white-50 mt-1">
+                            <i class="fas fa-info-circle me-1"></i>Al guardar se conservan los días de la liquidación; si modifica el monto, se actualiza el importe a liquidar.
+                        </div>
+                    </div>
+                </div>
+                ` : ''}
                 ${esModoHorasAjuste ? `
                 <div class="col-md-12 mb-3">
                     <label class="form-label"><i class="fas fa-clock me-1 text-info"></i>Horas Trabajadas</label>
@@ -4804,7 +4903,7 @@ function cargarModalEdicion($row) {
                 </div>
                 ` : ''}
                 <div class="col-md-4 mb-3">
-                    <label class="form-label"><i class="fas fa-dollar-sign me-1 text-success"></i>Monto del Ajuste</label>
+                    <label class="form-label"><i class="fas fa-dollar-sign me-1 text-success"></i>${esLiquidacionAjuste ? 'Importe de la Liquidación' : 'Monto del Ajuste'}</label>
                     <input type="number" step="0.01" class="form-control edit-field" id="editMontoAjuste" value="${montoVal.toFixed(2)}" ${isReadOnlyAttr} ${esModoHorasAjuste ? 'readonly' : ''}>
                 </div>
                 <div class="col-md-4 mb-3">
@@ -4925,6 +5024,14 @@ function cargarModalEdicion($row) {
         recalcularPreviewBono();
     } else if (tipo === 'vacaciones') {
         $('#editDias, #editDescuentos').off('input').on('input', function() {
+            recalcularPreviewVacaciones();
+        });
+        $('#editLiquidarTodoVac').off('change').on('change', function() {
+            if ($(this).is(':checked')) {
+                $('#editDias').prop('readonly', true).attr('step', '0.01');
+            } else {
+                $('#editDias').prop('readonly', false).attr('step', '0.5');
+            }
             recalcularPreviewVacaciones();
         });
         recalcularPreviewVacaciones();
@@ -5497,14 +5604,31 @@ function recalcularPreviewBono() {
 }
 
 function recalcularPreviewVacaciones() {
+    var $filaVac = $('#tablaNominas tbody tr[data-id="' + window.editCurrentRowId + '"]').filter(function() {
+        return $(this).closest('.dtfc-fixed-left, .dtfc-fixed-right, .DTFC_LeftWrapper, .DTFC_RightWrapper').length === 0;
+    }).first();
+    if (contabilizada || $filaVac.has('.badge-contabilizado').length || $filaVac.find('.badge-contabilizado').length) {
+        // Fila contabilizada: el modal solo sirve para consultar. Se muestran los
+        // valores guardados en la nómina y no se recalcula nada con el saldo actual.
+        var importeGuardado = parseCell($filaVac.find('.total-devengado').first());
+        var netoGuardado = parseCell($filaVac.find('.neto').first());
+        $('#previewDevengado').text('$' + importeGuardado.toFixed(2));
+        $('#previewNeto').text('$' + netoGuardado.toFixed(2));
+        return;
+    }
     var dias = parseFloat($('#editDias').val()) || 0;
-    var salarioMensual = parseFloat($('#tablaNominas tbody tr[data-id="' + window.editCurrentRowId + '"]').data('salario-mensual')) || 0;
-    var diasAcumulados = parseFloat($('#tablaNominas tbody tr[data-id="' + window.editCurrentRowId + '"]').data('dias-acumulados')) || 0;
-    var tipoDescuento = $('#tablaNominas tbody tr[data-id="' + window.editCurrentRowId + '"]').data('tipo-descuento') || 'total_rangos';
+    var salarioMensual = parseFloat($filaVac.data('salario-mensual')) || 0;
+    var diasAcumulados = parseFloat($filaVac.data('dias-acumulados')) || 0;
+    var tipoDescuento = $filaVac.data('tipo-descuento') || 'total_rangos';
+    var liqTotalVac = $('#editLiquidarTodoVac').is(':checked');
     
-    console.log('Recalculando vacaciones - días:', dias, 'días acumulados:', diasAcumulados);
+    console.log('Recalculando vacaciones - días:', dias, 'días acumulados:', diasAcumulados, 'liquidar todo:', liqTotalVac);
     
-    if (dias > diasAcumulados) {
+    if (liqTotalVac) {
+        // Liquidación total: se toma el saldo exacto del submayor (2 decimales)
+        dias = Math.round(diasAcumulados * 100) / 100;
+        $('#editDias').val(dias.toFixed(2)).prop('readonly', true).attr('step', '0.01');
+    } else if (dias > diasAcumulados + 0.005) {
         $('#editDias').val(diasAcumulados);
         dias = diasAcumulados;
         mostrarToast('warning', 'Máximo de días disponibles: ' + diasAcumulados);
@@ -5652,14 +5776,28 @@ function recalcularPreviewVacaciones() {
 			datos.descuentos = valDesc;
 			datos.descripcion = valDescrip; 
 		} else if (tipoNomina === 'vacaciones') {
-            valDias = Math.max(0, parseFloat($('#editDias').val()) || 0);
+            var liqFilaVac = $('#editLiquidarTodoVac').is(':checked');
+            if (liqFilaVac) {
+                var acumFilaVac = parseFloat($('#tablaNominas tbody tr[data-id="' + id + '"]').data('dias-acumulados')) || 0;
+                valDias = Math.round(acumFilaVac * 100) / 100;
+            } else {
+                valDias = Math.max(0, parseFloat($('#editDias').val()) || 0);
+            }
             $('#editDias').val(valDias);
             datos.dias_vacaciones = valDias;
+            datos.liquidar_todo = liqFilaVac ? 1 : 0;
         } else if (tipoNomina === 'ajuste') {
 			var valMonto = Math.max(0, parseFloat($('#editMontoAjuste').val()) || 0);
 			var valConcepto = $('#editConceptoAjuste').val() || '';
+			var valDescAjuste = Math.max(0, parseFloat($('#editDescuentos').val()) || 0);
+			var valOtrosAjuste = Math.max(0, parseFloat($('#editOtrosPagos').val()) || 0);
 			datos.monto_bono = valMonto; // Usamos el campo que tu PHP ya procesa
 			datos.descripcion = valConcepto;
+			datos.descuentos = valDescAjuste;
+			datos.otros_salarios = valOtrosAjuste;
+			if ($('#editHorasAjuste').length) {
+				datos.horas_laboradas = Math.max(0, parseFloat($('#editHorasAjuste').val()) || 0);
+			}
 		}
         $('#btnModalActualizar').prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-2"></i>Guardando...');
         
@@ -5702,8 +5840,11 @@ function recalcularPreviewVacaciones() {
                         
                         $row.find('.edit-bono').trigger('input');
 					} else if (tipoNomina === 'vacaciones') {
-                        $row.find('.edit-dias').val(valDias);
-                        $row.find('.edit-dias').trigger('input');
+                        var esLiqFilaGuardada = (parseInt(r.liquidacion_total, 10) === 1);
+                        $row.attr('data-liquidacion-total', esLiqFilaGuardada ? '1' : '0');
+                        $row.find('.edit-liquidar-todo').prop('checked', esLiqFilaGuardada);
+                        $row.find('.edit-dias').val(valDias).prop('readonly', esLiqFilaGuardada);
+                        recalcularFilaVacaciones($row);
                     } else if (tipoNomina === 'ajuste') {
 						$row.find('.edit-bono').val(valMonto);
 						$row.find('.col-nombre').eq(1).text(valConcepto || '-');
@@ -5737,7 +5878,7 @@ function recalcularPreviewVacaciones() {
                             descripcion: valDescrip
                         };
                     } else if (tipoNomina === 'vacaciones') {
-                        originalValues = { dias: valDias.toString() };
+                        originalValues = { dias: valDias.toString(), liquidarTodo: (parseInt(datos.liquidar_todo, 10) === 1) };
                     } else if (tipoNomina === 'ajuste') {
 						$row.find('.edit-bono').val(valMonto); // actualiza input oculto si existe
 						$row.find('.col-nombre').eq(1).text(valConcepto || '-'); // actualiza celda concepto
@@ -6051,13 +6192,20 @@ $('#btnModalActualizar').on('click', function() {
         console.log('Datos a enviar (AUTO/EXTRA):', datos);
 
     } else if (tipoNomina === 'vacaciones') {
-        dias = Math.max(0, parseFloat($('#editDias').val()) || 0);
+        var liqTotalVacEdit = $('#editLiquidarTodoVac').is(':checked');
         descuentos = Math.max(0, parseFloat($('#editDescuentos').val()) || 0);
+        if (liqTotalVacEdit) {
+            var acumEditVac = parseFloat($('#tablaNominas tbody tr[data-id="' + id + '"]').data('dias-acumulados')) || 0;
+            dias = Math.round(acumEditVac * 100) / 100;
+            $('#editDias').val(dias.toFixed(2));
+        } else {
+            dias = Math.max(0, parseFloat($('#editDias').val()) || 0);
+        }
         
         // ==========================================
         // ✅ VALIDACIÓN: Días en Cero
         // ==========================================
-        if (dias === 0 || dias < 0.5) {
+        if (dias === 0 || (dias < 0.5 && !liqTotalVacEdit)) {
             Swal.fire({
                 title: '<i class="fas fa-exclamation-triangle text-warning me-2"></i> Días Tomados en Cero',
                 html: `
@@ -6088,6 +6236,7 @@ $('#btnModalActualizar').on('click', function() {
         
         datos.dias_vacaciones = dias;
         datos.descuentos = descuentos;
+        datos.liquidar_todo = liqTotalVacEdit ? 1 : 0;
         console.log('Datos a enviar (VACACIONES):', datos);
 
     } else if (tipoNomina === 'ajuste') {
@@ -6224,9 +6373,12 @@ $('#btnModalActualizar').on('click', function() {
                         }
                         $row.find('.edit-horas').trigger('input');
                     } else if (tipoNomina === 'vacaciones') {
-                        $row.find('.edit-dias').val(dias);
+                        var esLiqVacEdit = (parseInt(r.liquidacion_total, 10) === 1);
+                        $row.attr('data-liquidacion-total', esLiqVacEdit ? '1' : '0');
+                        $row.find('.edit-liquidar-todo').prop('checked', esLiqVacEdit);
+                        $row.find('.edit-dias').val(dias).prop('readonly', esLiqVacEdit);
                         $row.find('.edit-descuentos').val(descuentos);
-                        $row.find('.edit-dias').trigger('input');
+                        recalcularFilaVacaciones($row);
                     } else if (tipoNomina === 'ajuste') {
                         $row.find('.edit-bono').val(monto);
                         $row.find('.edit-descuentos').val(descuentos);
@@ -6267,6 +6419,7 @@ $('#btnModalActualizar').on('click', function() {
                     otrosPagos: otrosPagos.toString(),
                     nocturnas: nocturnas.toString(),
                     dias: dias.toString(),
+                    liquidarTodo: (typeof datos.liquidar_todo !== 'undefined' && parseInt(datos.liquidar_todo, 10) === 1),
                     noctT: (typeof noctT !== 'undefined' && noctT !== null) ? noctT.toString() : '0',
                     noctD: (typeof noctD !== 'undefined' && noctD !== null) ? noctD.toString() : '0',
                     dt: (typeof dt !== 'undefined' && dt !== null) ? dt.toString() : '0',
@@ -6359,7 +6512,9 @@ $(document).on('closed.bs.alert', '#modalEdicionBody .alert', function () {
             // ✅ Enfocar el monto del bono después de restablecer
             enfocarCampoEdicion();
         } else if (tipoNomina === 'vacaciones') {
-            $('#editDias').val(original.dias);
+            var liqResetVac = !!original.liquidarTodo;
+            $('#editDias').val(original.dias).prop('readonly', liqResetVac).attr('step', liqResetVac ? '0.01' : '0.5');
+            $('#editLiquidarTodoVac').prop('checked', liqResetVac);
             $('#editDescuentos').val((parseFloat(original.descuentos) || 0).toFixed(2));
             recalcularPreviewVacaciones();
             enfocarCampoEdicion();
@@ -6878,6 +7033,7 @@ function ajustarColumnasPorTipoDescuento(apiInstance) {
                 var descuentosInput = fila.find('.edit-descuentos');
                 datos.dias_vacaciones = diasInput.length ? parseNumber(diasInput.val()) : 0;
                 datos.descuentos = descuentosInput.length ? parseNumber(descuentosInput.val()) : 0;
+                datos.liquidar_todo = fila.find('.edit-liquidar-todo').is(':checked') ? 1 : 0;
             } else {
                 procesadas++;
                 exitosas++;
@@ -11081,8 +11237,17 @@ $('#btnLimpiarFiltros').off('click').on('click', function(e) {
 
 function recalcularFilaVacaciones(fila) {
     var salarioMensual = parseFloat(fila.data('salario-mensual')) || 0;
-    var diasActuales = Math.max(0, parseFloat(fila.find('.edit-dias').val()) || 0);
     var diasAcumuladosOriginal = Math.max(0, parseFloat(fila.data('dias-acumulados')) || 0);
+    var esLiqTotalVac = fila.find('.edit-liquidar-todo').is(':checked');
+    var diasActuales;
+    if (esLiqTotalVac) {
+        // Liquidación total: se toman exactamente los días disponibles (2 decimales),
+        // sin redondear a 0.5 ni forzar mínimo de 1 día.
+        diasActuales = Math.round(diasAcumuladosOriginal * 100) / 100;
+        fila.find('.edit-dias').val(diasActuales.toFixed(2));
+    } else {
+        diasActuales = Math.max(0, parseFloat(fila.find('.edit-dias').val()) || 0);
+    }
     var tipoDescuento = fila.data('tipo-descuento') || 'total_rangos';
     var descuentos = Math.max(0, parseNumber(fila.find('.edit-descuentos').val()));
     
@@ -11092,7 +11257,7 @@ function recalcularFilaVacaciones(fila) {
     }
     
     var diasDisponibles = diasAcumuladosOriginal;
-    if (diasActuales > diasDisponibles) {
+    if (diasActuales > diasDisponibles + 0.0001) {
         Swal.fire({
             title: 'Advertencia',
             text: 'No se pueden asignar más días de los disponibles. Días disponibles: ' + diasDisponibles.toFixed(2),
@@ -11472,8 +11637,10 @@ $(document).on('click', '.guardar-fila', function() {
         campoValor = $campoInput.length ? parseNumber($campoInput.val()) : 0;
     }
     
-    // Si el campo clave está en cero, mostrar advertencia
-    if (tipoNomina !== 'extraordinaria' && (campoValor === 0 || campoValor < 0.5)) {
+    // Si el campo clave está en cero, mostrar advertencia.
+    // En vacaciones con "Liq. total" se permite un saldo fraccionario menor a 0.5 días.
+    var esLiqVacFila = (tipoNomina === 'vacaciones' && fila.find('.edit-liquidar-todo').is(':checked'));
+    if (tipoNomina !== 'extraordinaria' && (campoValor === 0 || (campoValor < 0.5 && !(esLiqVacFila && campoValor > 0)))) {
         Swal.fire({
             title: `<i class="fas fa-exclamation-triangle text-warning me-2"></i> ${nombreCampo.charAt(0).toUpperCase() + nombreCampo.slice(1)} en Cero`,
             html: `
@@ -11554,6 +11721,7 @@ $(document).on('click', '.guardar-fila', function() {
         } else if (tipoNomina == 'vacaciones') {
             datos.dias_vacaciones = parseNumber(fila.find('.edit-dias').val());
             datos.descuentos = parseNumber(fila.find('.edit-descuentos').val());
+            datos.liquidar_todo = fila.find('.edit-liquidar-todo').is(':checked') ? 1 : 0;
         }
         
         $.ajax({
@@ -11563,6 +11731,12 @@ $(document).on('click', '.guardar-fila', function() {
             data: datos,
             success: function(r) {
                 if (r.success) {
+                    if (tipoNomina == 'vacaciones') {
+                        var esLiqGuardada = (parseInt(r.liquidacion_total, 10) === 1);
+                        fila.attr('data-liquidacion-total', esLiqGuardada ? '1' : '0');
+                        fila.find('.edit-liquidar-todo').prop('checked', esLiqGuardada);
+                        fila.find('.edit-dias').prop('readonly', esLiqGuardada);
+                    }
                     var resumenHtml = '';
                     if (tipoNomina == 'automatica' || tipoNomina == 'extraordinaria') {
                         resumenHtml = `
@@ -11633,6 +11807,12 @@ $(document).on('click', '.guardar-fila', function() {
                                     <div class="col-6 text-start"><small>Días tomados:</small></div>
                                     <div class="col-6 text-end"><strong>${datos.dias_vacaciones.toFixed(2)}</strong></div>
                                 </div>
+                                ${parseInt(datos.liquidar_todo, 10) === 1 ? `
+                                <div class="row">
+                                    <div class="col-6 text-start"><small>Liquidación total:</small></div>
+                                    <div class="col-6 text-end"><strong class="text-warning">Sí (saldo a 0.00)</strong></div>
+                                </div>
+                                ` : ''}
                             </div>
                         `;
                     }
@@ -12785,7 +12965,8 @@ function validarCamposCero(fila) {
             nombreCampo = 'días tomados';
             icono = 'fa-umbrella-beach';
             mensajeAyuda = 'Asigne los días de vacaciones que tomará el empleado.';
-            esValido = (campoValor > 0 && campoValor >= 0.5);
+            // Con "Liq. total" el saldo puede ser fraccionario (ej. 0.30 días)
+            esValido = (campoValor > 0 && (campoValor >= 0.5 || fila.find('.edit-liquidar-todo').is(':checked')));
             break;
             
         case 'bono':
@@ -13048,8 +13229,10 @@ function validarTrabajadoresCeroAntesContabilizar() {
             // Para los demás tipos: validar el campo específico
             var $campoInput = $fila.find(selectorCampo);
             var campoValor = $campoInput.length ? parseNumber($campoInput.val()) : 0;
+            // En vacaciones con "Liq. total" se permite un saldo fraccionario menor a 0.5 días
+            var esLiqVacContab = (tipoNomina === 'vacaciones' && $fila.find('.edit-liquidar-todo').is(':checked'));
             
-            if (campoValor === 0 || campoValor < 0.5) {
+            if (campoValor === 0 || (campoValor < 0.5 && !(esLiqVacContab && campoValor > 0))) {
                 esCero = true;
             }
         }
@@ -13694,63 +13877,54 @@ $('#extraTarifaLey, #extraTarifaConvenio').on('change', function() {
         renderWorkerList($('#searchWorker').val());
     });
 
-function updateSelectedList(focusId) {
-    var html = '';
-    var tDev = 0, tDias = 0, val = 0;
-    
-    selectedWorkers.forEach(w => {
-        var vpd = w.salario / diasLaborables;
-        var dias = parseNumber(w.dias_a_pagar) || 0;
-        var importe = dias * vpd;
-        var res = w.dias_acumulados - dias;
-        
-        tDev += importe;
-        tDias += dias;
-        if(dias > 0 && dias <= w.dias_acumulados) val++;
-        
-        html += `<div class="selected-worker-card" style="background: rgba(96, 165, 250, 0.08); border-radius: 0.75rem; padding:0.75rem; margin-bottom:0.625rem; border: 0.0625rem solid rgba(96, 165, 250, 0.25);">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom:0.75rem;">
-                        <span style="font-weight: 600; color: #60a5fa;"><i class="fas fa-user-circle me-1"></i> ${w.codigo} - ${w.nombre}</span>
-                        <button type="button" class="remove-worker" data-id="${w.id}" style="background: none; border: none; color: #ef4444; cursor: pointer; font-size:1.1rem;">&times;</button>
-                    </div>
-                    <div style="display: flex; flex-wrap: wrap; align-items: center; gap:0.9375rem;">
-                        <div style="display: flex; align-items: center; gap:0.5rem;">
-                            <span style="color: #ccc; font-size:0.8rem;"><i class="fas fa-calendar-alt"></i> Días:</span>
-                            <input type="number" class="dias-input" data-id="${w.id}" 
-                                   value="${dias}" max="${w.dias_acumulados}" step="0.5" 
-                                   style="width:7.5rem; background: #1e1e2e; border: 0.0625rem solid #3b82f6; border-radius: 0.5rem; padding:0.375rem 0.75rem; color: white; text-align: center;">
-                            <span style="color: #aaa; font-size:0.7rem;">máx: ${w.dias_acumulados.toFixed(2)}</span>
-                        </div>
-                        <div style="display: flex; align-items: center; gap:0.5rem;">
-                            <span style="color: #ccc; font-size:0.8rem;"><i class="fas fa-dollar-sign"></i> Importe:</span>
-                            <span class="importe-preview" style="font-weight: bold; color: 4; background: rgba(16,185,129,0.15); padding:0.25rem 0.75rem; border-radius: 0.5rem; min-width:5.625rem; display: inline-block; text-align: center;">
-                                $${importe.toFixed(2)}
-                            </span>
-                        </div>
-<div style="font-size:0.7rem; color: #888;">
-    <i class="fas fa-chart-line"></i> Restantes: <span class="dias-restantes-preview" style="color: #60a5fa;">${res.toFixed(2)}</span> | Importe: <span class="importe-total-preview" style="color: 1; font-weight: bold;">$${importe.toFixed(2)}</span> (<span style="color: #aaa;">$${vpd.toFixed(2)}/día</span>)
-</div>
-                    </div>
-                </div>`;
-    });
-    
-    $('#selectedWorkersList').html(html || '<div style="color: #aaa; text-align: center; padding:1.25rem;"><i class="fas fa-users me-1"></i>Seleccione trabajadores de la lista izquierda</div>');
-    refrescarEstadoQuitarTodos('btnQuitarTodosVac', selectedWorkers.length);
-    
-    // Verificación defensiva antes de aplicar el foco
-    if (typeof focusId !== 'undefined' && focusId) {
-        setTimeout(function() {
-            var $input = $('#selectedWorkersList').find(`.dias-input[data-id="${focusId}"]`);
-            if ($input.length) {
-                $input.focus().select();
-            }
-        }, 50);
+// Días que realmente se enviarán para un trabajador del modal de vacaciones.
+// En liquidación total se usa el saldo exacto del submayor (2 decimales).
+function obtenerDiasValidosVacacion(w) {
+    var acum = Math.max(0, parseFloat(w.dias_acumulados) || 0);
+    if (w.liquidar_todo) {
+        var dLiq = Math.round(acum * 100) / 100;
+        return dLiq > 0.004 ? dLiq : 0;
     }
+    var d = parseNumber(w.dias_a_pagar);
+    if (d > 0 && d <= acum + 0.005) return d;
+    return 0;
+}
 
-    if(val > 0){
-        $('#previewCount').text(val);
-        $('#previewTotalDias').text(tDias.toFixed(2));
-        $('#previewTotalDevengado').text('$' + tDev.toFixed(2));
+function actualizarResumenVacaciones() {
+    var totalDevengado = 0;
+    var totalDias = 0;
+    var trabajadoresValidos = 0;
+    var liquidados = 0;
+    var saldosConservados = 0;
+    var diasConservados = 0;
+
+    selectedWorkers.forEach(w => {
+        var d = obtenerDiasValidosVacacion(w);
+        if (d > 0) {
+            var vpd = w.salario / diasLaborables;
+            totalDevengado += d * vpd;
+            totalDias += d;
+            trabajadoresValidos++;
+            var acum = Math.max(0, parseFloat(w.dias_acumulados) || 0);
+            if (w.liquidar_todo) {
+                liquidados++;
+            } else {
+                var saldo = acum - d;
+                if (saldo > 0.005) {
+                    saldosConservados++;
+                    diasConservados += saldo;
+                }
+            }
+        }
+    });
+
+    $('#previewCount').text(trabajadoresValidos);
+    $('#previewTotalDias').text(totalDias.toFixed(2));
+    $('#previewTotalDevengado').text('$' + totalDevengado.toFixed(2));
+    $('#previewLiquidados').text(liquidados);
+    $('#previewSaldosConservados').text(saldosConservados + ' (' + diasConservados.toFixed(2) + ' días)');
+
+    if (trabajadoresValidos > 0) {
         $('#previewMultiple').show();
         $('#btnAgregarVacaciones').prop('disabled', false);
     } else {
@@ -13759,17 +13933,111 @@ function updateSelectedList(focusId) {
     }
 }
 
+function updateSelectedList(focusId) {
+    var html = '';
+    
+    selectedWorkers.forEach(w => {
+        var vpd = w.salario / diasLaborables;
+        var liq = !!w.liquidar_todo;
+        var acum = Math.max(0, parseFloat(w.dias_acumulados) || 0);
+        if (liq) {
+            // Liquidación total: días = saldo exacto del submayor, sin redondeo a 0.5
+            w.dias_a_pagar = Math.round(acum * 100) / 100;
+        }
+        var dias = liq ? w.dias_a_pagar : (parseNumber(w.dias_a_pagar) || 0);
+        var importe = dias * vpd;
+        var res = Math.max(0, acum - dias);
+        var valorInput = liq ? dias.toFixed(2) : (w.dias_a_pagar === '' ? '' : w.dias_a_pagar);
+        
+        html += `<div class="selected-worker-card" style="background: rgba(96, 165, 250, 0.08); border-radius: 0.75rem; padding:0.75rem; margin-bottom:0.625rem; border: 0.0625rem solid ${liq ? 'rgba(245, 158, 11, 0.55)' : 'rgba(96, 165, 250, 0.25)'};">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom:0.75rem;">
+                        <span style="font-weight: 600; color: #60a5fa;"><i class="fas fa-user-circle me-1"></i> ${w.codigo} - ${w.nombre}</span>
+                        <button type="button" class="remove-worker" data-id="${w.id}" style="background: none; border: none; color: #ef4444; cursor: pointer; font-size:1.1rem;">&times;</button>
+                    </div>
+                    <div style="display: flex; flex-wrap: wrap; align-items: center; gap:0.9375rem;">
+                        <div style="display: flex; align-items: center; gap:0.5rem;">
+                            <span style="color: #ccc; font-size:0.8rem;"><i class="fas fa-calendar-alt"></i> Días:</span>
+                            <input type="number" class="dias-input" data-id="${w.id}" 
+                                   value="${valorInput}" max="${acum}" step="${liq ? '0.01' : '0.5'}" ${liq ? 'readonly' : ''}
+                                   style="width:7.5rem; background: #1e1e2e; border: 0.0625rem solid ${liq ? '#f59e0b' : '#3b82f6'}; border-radius: 0.5rem; padding:0.375rem 0.75rem; color: white; text-align: center;${liq ? ' opacity:0.9;' : ''}">
+                            <span style="color: #aaa; font-size:0.7rem;">máx: ${acum.toFixed(2)}</span>
+                        </div>
+                        <div style="display: flex; align-items: center; gap:0.5rem;">
+                            <span style="color: #ccc; font-size:0.8rem;"><i class="fas fa-dollar-sign"></i> Importe:</span>
+                            <span class="importe-preview" style="font-weight: bold; background: rgba(16,185,129,0.15); padding:0.25rem 0.75rem; border-radius: 0.5rem; min-width:5.625rem; display: inline-block; text-align: center;">
+                                $${importe.toFixed(2)}
+                            </span>
+                        </div>
+                        <div style="font-size:0.7rem; color: #888;">
+                            <i class="fas fa-chart-line"></i> Restantes: <span class="dias-restantes-preview" style="color: ${liq ? '#f59e0b' : '#60a5fa'};">${res.toFixed(2)}</span> | Importe: <span class="importe-total-preview" style="font-weight: bold;">$${importe.toFixed(2)}</span> (<span style="color: #aaa;">$${vpd.toFixed(2)}/día</span>)
+                        </div>
+                    </div>
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2 pt-2" style="border-top:1px dashed rgba(255,255,255,0.08);">
+                        <label class="d-inline-flex align-items-center gap-2 mb-0" style="cursor:pointer; color:#fbbf24; font-size:0.75rem;" title="Liquida todo el saldo del submayor de vacaciones. Al contabilizar se registra como liquidación y el saldo queda en 0.00 días.">
+                            <input type="checkbox" class="check-liquidar-todo" data-id="${w.id}" ${liq ? 'checked' : ''}>
+                            <span><i class="fas fa-bolt me-1"></i>Liquidar todo el saldo (${acum.toFixed(2)} días)</span>
+                        </label>
+                        ${liq ? '<span class="badge bg-warning text-dark" style="font-size:0.65rem;">Liquidación total: saldo quedará en 0.00</span>' : ''}
+                    </div>
+                </div>`;
+    });
+    
+    $('#selectedWorkersList').html(html || '<div style="color: #aaa; text-align: center; padding:1.25rem;"><i class="fas fa-users me-1"></i>Seleccione trabajadores de la lista izquierda</div>');
+    refrescarEstadoQuitarTodos('btnQuitarTodosVac', selectedWorkers.length);
+    actualizarResumenVacaciones();
+    
+    // Verificación defensiva antes de aplicar el foco
+    if (typeof focusId !== 'undefined' && focusId) {
+        setTimeout(function() {
+            var $input = $('#selectedWorkersList').find(`.dias-input[data-id="${focusId}"]`);
+            if ($input.length && !$input.prop('readonly')) {
+                $input.focus().select();
+            }
+        }, 50);
+    }
+}
+
+// Casilla general: liquida todo el saldo a todos los seleccionados
+$(document).on('change', '#checkLiquidarTodosVac', function() {
+    var marcar = $(this).is(':checked');
+    selectedWorkers.forEach(w => {
+        w.liquidar_todo = marcar;
+        if (marcar) {
+            w.dias_a_pagar = Math.round((parseFloat(w.dias_acumulados) || 0) * 100) / 100;
+        }
+    });
+    updateSelectedList();
+});
+
+// Casilla por trabajador: liquidar todo su saldo
+$(document).on('change', '#selectedWorkersList .check-liquidar-todo', function() {
+    var id = parseInt($(this).attr('data-id'), 10);
+    var marcar = $(this).is(':checked');
+    var w = selectedWorkers.find(x => parseInt(x.id, 10) === id);
+    if (!w) return;
+    w.liquidar_todo = marcar;
+    if (marcar) {
+        w.dias_a_pagar = Math.round((parseFloat(w.dias_acumulados) || 0) * 100) / 100;
+    }
+    var todosMarcados = selectedWorkers.length > 0 && selectedWorkers.every(x => !!x.liquidar_todo);
+    $('#checkLiquidarTodosVac').prop('checked', todosMarcados);
+    renderWorkerList($('#searchWorker').val());
+    updateSelectedList();
+});
 
 $(document).on('input', '.dias-input', function() {
     var $input = $(this);
-    var id = parseInt($input.attr('data-id')); // Se corrige .data() por .attr() para leer elementos dinámicos
+    var id = parseInt($input.attr('data-id'), 10); // Se corrige .data() por .attr() para leer elementos dinámicos
     var dias = parseFloat($input.val()) || 0;
         
-        var worker = selectedWorkers.find(w => w.id == id);
+        var worker = selectedWorkers.find(w => parseInt(w.id, 10) === id);
         if (!worker) return;
+        // En liquidación total los días quedan fijos al saldo exacto del submayor
+        if (worker.liquidar_todo) return;
+        var acum = Math.max(0, parseFloat(worker.dias_acumulados) || 0);
         
-        if (dias > worker.dias_acumulados) {
-            dias = worker.dias_acumulados;
+        if (dias > acum + 0.005) {
+            dias = Math.round(acum * 100) / 100;
             $input.val(dias);
         }
         if (dias < 0) dias = 0;
@@ -13783,38 +14051,14 @@ $(document).on('input', '.dias-input', function() {
     $card.find('.importe-preview').text('$' + importe.toFixed(2));
     
     // Calcular y actualizar visualmente los días restantes en tiempo real
-    var restantes = worker.dias_acumulados - dias;
+    var restantes = acum - dias;
     if (restantes < 0) restantes = 0;
     $card.find('.dias-restantes-preview').text(restantes.toFixed(2));
     
     // Actualizar visualmente el importe total calculado en el texto inferior
     $card.find('.importe-total-preview').text('$' + importe.toFixed(2));
 		
-		var totalDevengado = 0;
-        var totalDias = 0;
-        var trabajadoresValidos = 0;
-        
-        selectedWorkers.forEach(w => {
-            var d = parseFloat(w.dias_a_pagar) || 0;
-            if (d > 0 && d <= w.dias_acumulados) {
-                var vpd = w.salario / diasLaborables;
-                totalDevengado += d * vpd;
-                totalDias += d;
-                trabajadoresValidos++;
-            }
-        });
-        
-        $('#previewCount').text(trabajadoresValidos);
-        $('#previewTotalDias').text(totalDias.toFixed(2));
-        $('#previewTotalDevengado').text('$' + totalDevengado.toFixed(2));
-        
-        if (trabajadoresValidos > 0) {
-            $('#previewMultiple').show();
-            $('#btnAgregarVacaciones').prop('disabled', false);
-        } else {
-            $('#previewMultiple').hide();
-            $('#btnAgregarVacaciones').prop('disabled', true);
-        }
+        actualizarResumenVacaciones();
     });
     
     $('#searchWorker').on('input', function(){ renderWorkerList($(this).val()); });
@@ -13822,15 +14066,21 @@ $(document).on('input', '.dias-input', function() {
 $(document).on('click', '#workerList .worker-item:not(.disabled)', function(){
     var id = $(this).attr('data-id'), idx = selectedWorkers.findIndex(s=>s.id==id);
     if(idx>=0) {
-        selectedWorkers.splice(idx,1); 
+        selectedWorkers.splice(idx,1);
+        if (!selectedWorkers.length) {
+            $('#checkLiquidarTodosVac').prop('checked', false);
+        }
     } else {
+        var marcarTodosVac = $('#checkLiquidarTodosVac').is(':checked');
+        var acumNuevo = Math.max(0, parseFloat($(this).attr('data-dias')) || 0);
         selectedWorkers.push({
             id: id, 
             nombre: $(this).attr('data-nombre'), 
             codigo: $(this).attr('data-codigo'), 
             salario: parseFloat($(this).attr('data-salario')), 
-            dias_acumulados: parseFloat($(this).attr('data-dias')), 
-            dias_a_pagar: '' // Valor inicial para el input de días
+            dias_acumulados: acumNuevo, 
+            dias_a_pagar: marcarTodosVac ? (Math.round(acumNuevo * 100) / 100) : '', // Valor inicial para el input de días
+            liquidar_todo: marcarTodosVac
         });
     }
     renderWorkerList($('#searchWorker').val()); 
@@ -13838,11 +14088,27 @@ $(document).on('click', '#workerList .worker-item:not(.disabled)', function(){
 });
 
     $(document).on('click', '#selectedWorkersList .remove-worker', function(){
-        selectedWorkers.splice(selectedWorkers.findIndex(s=>s.id==$(this).data('id')), 1); renderWorkerList($('#searchWorker').val()); updateSelectedList();
+        selectedWorkers.splice(selectedWorkers.findIndex(s=>parseInt(s.id, 10) === parseInt($(this).data('id'), 10)), 1);
+        if (!selectedWorkers.length) {
+            $('#checkLiquidarTodosVac').prop('checked', false);
+        } else {
+            var todosLiq = selectedWorkers.every(x => !!x.liquidar_todo);
+            $('#checkLiquidarTodosVac').prop('checked', todosLiq);
+        }
+        renderWorkerList($('#searchWorker').val()); updateSelectedList();
     });
 
 $('#modalVacaciones').on('show.bs.modal', function(){ 
     selectedWorkers=[]; 
+    $('#checkLiquidarTodosVac').prop('checked', false);
+    // En diciembre se sugiere liquidar todo el saldo, sin marcarlo por defecto
+    var mesPeriodoVac = parseInt(String(periodo || '').split('-')[1], 10) || 0;
+    var $avisoDic = $('#avisoLiquidacionDiciembreVac');
+    if (mesPeriodoVac === 12) {
+        $avisoDic.removeClass('d-none').addClass('d-flex');
+    } else {
+        $avisoDic.addClass('d-none').removeClass('d-flex');
+    }
     renderWorkerList(); 
     updateSelectedList(); 
     $('#searchWorker').val(''); 
@@ -13857,10 +14123,41 @@ $('#modalVacaciones').on('show.bs.modal', function(){
 });
 
     $('#formVacaciones').on('submit', function(e){
-        $(this).find('input[name="trabajador_id[]"], input[name="dias_vacaciones[]"]').remove();
+        $(this).find('input[name="trabajador_id[]"], input[name="dias_vacaciones[]"], input[name="liquidar_todo[]"]').remove();
         var valid = false;
-        selectedWorkers.forEach(w=>{ var d=parseNumber(w.dias_a_pagar); if(d>0 && d<=w.dias_acumulados){ $(this).append(`<input type="hidden" name="trabajador_id[]" value="${w.id}"><input type="hidden" name="dias_vacaciones[]" value="${d}">`); valid=true; } });
+        var hayNoLiquidados = false;
+        selectedWorkers.forEach(w => {
+            var liq = !!w.liquidar_todo;
+            var d = obtenerDiasValidosVacacion(w);
+            if (d > 0) {
+                $(this).append(`<input type="hidden" name="trabajador_id[]" value="${w.id}"><input type="hidden" name="dias_vacaciones[]" value="${d}"><input type="hidden" name="liquidar_todo[]" value="${liq ? 1 : 0}">`);
+                valid = true;
+                if (!liq) hayNoLiquidados = true;
+            }
+        });
         if(!valid){ e.preventDefault(); Swal.fire({title:'Error',text:'Asigne días válidos',icon:'error', background:'#1a1a2e', color:'white', confirmButtonText:'<i class="fas fa-check me-2"></i>Entendido'}); return false; }
+        // En diciembre, recordar (sin bloquear) si quedan trabajadores cuyo saldo no se liquida por completo
+        var mesPeriodoVac = parseInt(String(periodo || '').split('-')[1], 10) || 0;
+        if (mesPeriodoVac === 12 && hayNoLiquidados && !window.__vacConfirmDiciembre) {
+            e.preventDefault();
+            Swal.fire({
+                title: '<i class="fas fa-calendar-check me-2" style="color:#f59e0b;"></i>Cierre de año',
+                html: 'Hay trabajadores seleccionados a los que <strong>no</strong> se les liquidará todo el saldo.<br><br>Al pasar de un año a otro no debe quedar saldo en el submayor de vacaciones salvo excepciones manuales.<br><span class="text-muted small">Puede continuar si es una excepción llevada en papel.</span>',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: '<i class="fas fa-check me-2"></i>Sí, continuar así',
+                cancelButtonText: '<i class="fas fa-undo me-2"></i>Volver y revisar',
+                background: '#1a1a2e',
+                color: 'white'
+            }).then(function(res) {
+                if (res.isConfirmed) {
+                    window.__vacConfirmDiciembre = true;
+                    $('#formVacaciones').trigger('submit');
+                }
+            });
+            return false;
+        }
+        window.__vacConfirmDiciembre = false;
         return true;
     });
 

@@ -32,8 +32,12 @@
     var $cuerpoAnio    = document.getElementById('cuerpoAnio');
     var $alertaAnio    = document.getElementById('alertaAnio');
     var $alertaAnioTxt = document.getElementById('alertaAnioTexto');
+    var $alertaSaldosAnio = document.getElementById('alertaSaldosVacacionesAnio');
+    var $alertaSaldosAnioTxt = document.getElementById('alertaSaldosVacacionesTexto');
     var $listaMesesAnio = document.getElementById('listaMesesAnio');
     var $btnCerrarAnio = document.getElementById('btnCerrarAnio');
+    // Saldos de vacaciones pendientes al cierre anual (solo advertencia, no bloquea)
+    var SALDOS_VAC_ANIO = { total_trabajadores: 0, total_dias: 0, trabajadores: [] };
 
     var $cargandoHist  = document.getElementById('cargandoHistorial');
     var $vacioHist     = document.getElementById('vacioHistorial');
@@ -480,6 +484,46 @@ document.getElementById('mDevengado').textContent     = moneyC(st.total_devengad
         }
     }
 
+    /* Advertencia informativa de vacaciones con saldo al cierre anual.
+     * Nunca bloquea el cierre: solo lista a los trabajadores con saldo distinto de cero. */
+    function pintarAlertaSaldosVacacionesAnio(saldos) {
+        SALDOS_VAC_ANIO = saldos || { total_trabajadores: 0, total_dias: 0, trabajadores: [] };
+        if (!$alertaSaldosAnio || !$alertaSaldosAnioTxt) { return; }
+
+        var total = parseInt(SALDOS_VAC_ANIO.total_trabajadores, 10) || 0;
+        if (total <= 0) {
+            $alertaSaldosAnio.hidden = true;
+            $alertaSaldosAnioTxt.innerHTML = '';
+            return;
+        }
+
+        var lista = SALDOS_VAC_ANIO.trabajadores || [];
+        var html = '<strong>Vacaciones con saldo pendiente:</strong> ' + total + ' trabajador(es), '
+            + esc(numFmt.format(Number(SALDOS_VAC_ANIO.total_dias) || 0)) + ' días en total.<br>'
+            + '<span style="opacity:.85">Al pasar de un año a otro no debe quedar saldo en el submayor salvo excepciones manuales. '
+            + 'Esto es solo una advertencia: el cierre no se bloquea.</span>';
+        if (lista.length) {
+            var max = 15;
+            var items = lista.slice(0, max).map(function (t) {
+                var saldo = Number(t.saldo) || 0;
+                var saldoSub = Number(t.saldo_submayor) || 0;
+                return '<li>' + esc((t.codigo || '') + ' - ' + (t.nombre || ''))
+                    + (parseInt(t.activo, 10) === 0 ? ' <em>(baja)</em>' : '')
+                    + ': <strong>' + esc(numFmt.format(saldo)) + ' días</strong>'
+                    + (Math.abs(saldo - saldoSub) > 0.005
+                        ? ' <span style="opacity:.75">(submayor: ' + esc(numFmt.format(saldoSub)) + ')</span>'
+                        : '')
+                    + '</li>';
+            }).join('');
+            if (lista.length > max) {
+                items += '<li>… y ' + (lista.length - max) + ' más</li>';
+            }
+            html += '<ul style="margin:.4rem 0 0 1rem; padding:0; font-size:0.78rem;">' + items + '</ul>';
+        }
+        $alertaSaldosAnioTxt.innerHTML = html;
+        $alertaSaldosAnio.hidden = false;
+    }
+
     function cargarAnio() {
         if (!$cuerpoAnio) { return; }
 
@@ -489,6 +533,7 @@ document.getElementById('mDevengado').textContent     = moneyC(st.total_devengad
         pedir('verificar_ano', { anio: ANIO })
             .then(function (d) {
                 pintarListaMeses(d.meses, d.sin_datos, d.automatica);
+                pintarAlertaSaldosVacacionesAnio(d.saldos_vacaciones);
 
                 var cierre = d.cierre;
                 var cerrado = cierre && cierre.estado === 'cerrado';
@@ -523,13 +568,22 @@ document.getElementById('mDevengado').textContent     = moneyC(st.total_devengad
 
     if ($btnCerrarAnio) {
         $btnCerrarAnio.addEventListener('click', function () {
+            var avisoVac = '';
+            if (SALDOS_VAC_ANIO && (parseInt(SALDOS_VAC_ANIO.total_trabajadores, 10) || 0) > 0) {
+                avisoVac = '<br><b style="color:#f59e0b">Vacaciones:</b> '
+                    + (parseInt(SALDOS_VAC_ANIO.total_trabajadores, 10) || 0)
+                    + ' trabajador(es) con saldo pendiente ('
+                    + esc(numFmt.format(Number(SALDOS_VAC_ANIO.total_dias) || 0)) + ' días). '
+                    + 'Puede cerrar igual; revise la lista en el panel.';
+            }
             Swal.fire({
                 icon: 'question',
                 title: 'Cerrar el año ' + ANIO,
                 html: 'El cierre anual consolida los meses ya cerrados.<br>'
                     + 'Los meses sin nómina se registrarán con importes en cero.<br>'
                     + '<b style="color:#f59e0b">El cierre del año es definitivo:</b> una vez cerrado, '
-                    + 'no se puede reabrir el año ni ninguno de sus meses.<br><br>'
+                    + 'no se puede reabrir el año ni ninguno de sus meses.'
+                    + avisoVac + '<br><br>'
                     + '<b>¿Desea continuar?</b>',
                 showCancelButton: true,
                 confirmButtonText: '<i class="fas fa-calendar-check me-2"></i>Sí, cerrar el año',
@@ -572,12 +626,18 @@ document.getElementById('mDevengado').textContent     = moneyC(st.total_devengad
                         });
                         return;
                     }
+                    var notaVac = '';
+                    if (res.saldos_vacaciones && (parseInt(res.saldos_vacaciones.total_trabajadores, 10) || 0) > 0) {
+                        notaVac = ' Quedaron ' + (parseInt(res.saldos_vacaciones.total_trabajadores, 10) || 0)
+                            + ' trabajador(es) con saldo de vacaciones ('
+                            + numFmt.format(Number(res.saldos_vacaciones.total_dias) || 0) + ' días); la advertencia quedó registrada.';
+                    }
                     Swal.fire({
                         icon: 'success',
                         title: res.mensaje,
-                        text: res.sin_datos && res.sin_datos.length
+                        text: (res.sin_datos && res.sin_datos.length
                             ? 'Meses sin nómina registrados en cero: ' + res.sin_datos.join(', ') + '.'
-                            : 'El año quedó consolidado.',
+                            : 'El año quedó consolidado.') + notaVac,
                         confirmButtonText: '<i class="fas fa-check me-2"></i>Entendido'
                     }).then(function () { window.location.reload(); });
                 });
