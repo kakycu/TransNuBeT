@@ -11,8 +11,8 @@ android {
         applicationId = "com.unicorniosoftware.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 24
-        versionName = "1.0.16"
+        versionCode = 25
+        versionName = "1.0.17"
     }
 
     signingConfigs {

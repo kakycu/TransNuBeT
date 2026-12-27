@@ -1,17 +1,29 @@
 {
   "appName": "EcosisUnicorn",
   "packageName": "com.unicorniosoftware.app",
-  "versionCode": 24,
-  "versionName": "1.0.16",
-  "apkUrl": "https://github.com/kakycu/TransNuBeT/releases/download/v1.0.16/EcosisUnicorn.apk",
+  "versionCode": 25,
+  "versionName": "1.0.17",
+  "apkUrl": "https://github.com/kakycu/TransNuBeT/releases/download/v1.0.17/EcosisUnicorn.apk",
   "downloadPageUrl": "https://unicorniosoftware.gt.tc/",
-  "changelog": "Actualización automática publicada desde el commit: feat: liquidar todo el saldo de vacaciones y arreglar modal de contabilizadas",
+  "changelog": "Actualización automática publicada desde el commit: feat: casilla Marcar todos en seleccion de vacaciones y nota de cierre solo en diciembre",
   "required": false,
   "releasedAt": "2026-12-27",
   "minSupportedVersionCode": 1,
   "sizeBytes": 0,
   "sha256": "",
   "changes": [
+    {
+      "versionCode": 25,
+      "versionName": "1.0.17",
+      "date": "2026-12-27",
+      "title": "feat: casilla Marcar todos en seleccion de vacaciones y nota de cierre solo en diciembre",
+      "summary": "Actualización automática publicada desde el commit: feat: casilla Marcar todos en seleccion de vacaciones y nota de cierre solo en diciembre",
+      "changelog": "Actualización automática publicada desde el commit: feat: casilla Marcar todos en seleccion de vacaciones y nota de cierre solo en diciembre",
+      "novedades": [
+        "Actualización automática publicada desde el commit: feat: casilla Marcar todos en seleccion de vacaciones y nota de cierre solo en diciembre"
+      ],
+      "correcciones": []
+    },
     {
       "versionCode": 24,
       "versionName": "1.0.16",
